@@ -1,14 +1,14 @@
-// شاشة إدارة المستخدمين: حسابات بائعين حقيقية بالإيميل (Firebase Auth) + أدوار وصلاحيات
-// المستخدم الجديد بيوصله إيميل يعيّن كلمة المرور بنفسه — مفيش كلمات مرور بنكتبها أو نشوفها
+// شاشة إدارة المستخدمين: الأدمن يضيف بائع باسم مستخدم + كلمة مرور + دور — من غير إيميلات
+// تحت الغطاء الحسابات حقيقية في Firebase Auth بعنوان داخلي، فالبيانات المقفولة مفيهاش ثغرة
 import { state, saveUsers } from '../core/store.js';
 import { $, esc } from '../core/utils.js';
 import { PERMS, ROLE_DEF } from '../config.js';
 import { roleLabel } from '../services/auth.js';
-import { createStaffUser, sendReset } from '../services/firebase.js';
+import { createStaffUser } from '../services/firebase.js';
 
 const userRows = () =>
   state.users.map(u =>
-    '<tr><td>' + esc(u.name || '') + '<br><span dir="ltr" style="color:var(--mut);font-size:12px">' + esc(u.email || '') +
+    '<tr><td>' + esc(u.name || '') + '<br><span dir="ltr" style="color:var(--mut);font-size:12px">' + esc(u.username || '') +
     '</span></td><td>' + roleLabel(u.role) + '</td><td>' + (u.active !== false ? 'مفعل' : 'معطل') +
     '</td><td><button class="btn sec" onclick="editUser(\'' + u.id + '\')">تعديل</button> ' +
     '<button class="btn sec" onclick="toggleUserActive(\'' + u.id + '\')">' + (u.active !== false ? 'تعطيل' : 'تفعيل') + '</button> ' +
@@ -38,8 +38,8 @@ export const newUser = () => {
   $('uoTitle').textContent = 'بائع جديد';
   $('uName').value = '';
   $('uName').disabled = false;
-  $('uEmail').value = '';
-  $('uEmail').disabled = false;
+  $('uPass').value = '';
+  $('uPass').parentElement.style.display = '';
   $('uRole').value = 'employee';
   $('uActive').checked = true;
   buildPerms(ROLE_DEF.employee);
@@ -53,9 +53,9 @@ export const editUser = id => {
   euId = id;
   $('uoTitle').textContent = 'تعديل مستخدم';
   $('uName').value = u.name || '';
-  $('uName').disabled = false;
-  $('uEmail').value = u.email || '';
-  $('uEmail').disabled = true; // الإيميل هو الهوية في Firebase Auth — لا يتغير من هنا
+  $('uName').disabled = true; // اسم المستخدم هو الهوية — لا يتغير من هنا
+  $('uPass').value = '';
+  $('uPass').parentElement.style.display = 'none'; // كلمة المرور لا تُعرض ولا تُعدّل من هنا
   $('uRole').value = u.role;
   $('uActive').checked = u.active !== false;
   buildPerms(u.perms || {});
@@ -69,26 +69,20 @@ const readPerms = () => {
   return perms;
 };
 
-// كلمة مرور مؤقتة عشوائية للحساب الجديد — المستخدم بيستلم لينك إعادة تعيين ويعيّن كلمته بنفسه
-const tempPassword = () => {
-  const a = new Uint8Array(9);
-  crypto.getRandomValues(a);
-  return 'Tmp-' + btoa(String.fromCharCode(...a)).replace(/[+/=]/g, 'x') + '!';
-};
-
 export const saveUser = async () => {
-  const name = $('uName').value.trim(), email = $('uEmail').value.trim().toLowerCase();
+  const name = $('uName').value.trim().toLowerCase();
+  const pass = $('uPass').value;
   const role = $('uRole').value, active = $('uActive').checked;
-  if (!name) {
-    $('uMsg').textContent = 'اكتب اسم المستخدم';
+  if (!name || !/^[a-z0-9._-]+$/.test(name)) {
+    $('uMsg').textContent = 'اكتب اسم مستخدم بحروف إنجليزية أو أرقام (من غير مسافات)';
     return;
   }
-  if (!euId && !/^\S+@\S+\.\S+$/.test(email)) {
-    $('uMsg').textContent = 'اكتب إيميل صحيح — هيوصله عليه لينك تعيين كلمة المرور';
+  if (!euId && pass.length < 6) {
+    $('uMsg').textContent = 'كلمة المرور لازم 6 حروف أو أرقام على الأقل';
     return;
   }
-  if (!euId && state.users.some(x => (x.email || '').toLowerCase() === email)) {
-    $('uMsg').textContent = 'الإيميل ده مسجل قبل كده';
+  if (!euId && state.users.some(x => (x.username || x.name || '').toLowerCase() === name)) {
+    $('uMsg').textContent = 'اسم المستخدم ده مسجل قبل كده';
     return;
   }
   const perms = readPerms();
@@ -105,19 +99,18 @@ export const saveUser = async () => {
     $('uo').style.display = 'none';
     return;
   }
-  // حساب جديد: يتعمل في Firebase Auth بكلمة مؤقتة عشوائية، وبعدين إيميل إعادة التعيين
+  // حساب جديد: يتعمل في Firebase Auth بنفس كلمة المرور المكتوبة، وأول دخول بيغيّرها
   $('uMsg').textContent = 'جاري إنشاء الحساب...';
   try {
-    const uid = await createStaffUser(email, tempPassword(), { name, role, active, perms });
-    state.users.push(Object.assign({ id: uid, email }, { name, role, active, perms }));
+    const uid = await createStaffUser(name, pass, { name, username: name, role, active, perms, mustChangePw: true });
+    state.users.push(Object.assign({ id: uid }, { name, username: name, role, active, perms, mustChangePw: true }));
     saveUsers();
-    await sendReset(email);
     renderUsers();
     $('uo').style.display = 'none';
   } catch (e) {
     const c = (e && e.code) || '';
     $('uMsg').textContent = c.includes('email-already-in-use')
-      ? 'الإيميل ده عنده حساب في Firebase قبل كده — بعته لينك إعادة تعيين من شاشة الدخول أو احذف حسابه من لوحة Firebase'
+      ? 'اسم المستخدم ده متسجل قبل كده'
       : 'مقدرتش أعمل الحساب: ' + esc((e && e.message) || e);
   }
 };

@@ -1,8 +1,8 @@
-// تسجيل الدخول والخروج — حسابات Firebase حقيقية (إيميل + كلمة مرور)
+// تسجيل الدخول والخروج — اسم مستخدم + كلمة مرور من جوّه التطبيق (من غير إيميلات)
 import { state } from '../core/store.js';
 import { $, msg } from '../core/utils.js';
 import { hasPerm, roleLabel } from '../services/auth.js';
-import { loginEmail, logoutUser, sendReset } from '../services/firebase.js';
+import { loginUsername, logoutUser, changeMyPassword } from '../services/firebase.js';
 import { tab } from './tabs.js';
 import { route } from './scan.js';
 import { esc } from '../core/utils.js';
@@ -11,35 +11,46 @@ const authError = e => {
   const c = (e && e.code) || '';
   if (c.includes('too-many-requests')) return 'محاولات كتير غلط — استنى شوية وجرب تاني';
   if (c.includes('network')) return 'مشكلة في الاتصال — اتأكد من النت';
-  return 'الإيميل أو كلمة المرور غلط';
+  return 'اسم المستخدم أو كلمة المرور غلط';
 };
 
 export const doLogin = async () => {
-  const email = $('luUser').value.trim(), pass = $('luPass').value;
-  if (!email || !pass) {
-    $('luMsg').textContent = 'اكتب الإيميل وكلمة المرور';
+  const user = $('luUser').value.trim(), pass = $('luPass').value;
+  if (!user || !pass) {
+    $('luMsg').textContent = 'اكتب اسم المستخدم وكلمة المرور';
     return;
   }
   $('luMsg').textContent = 'جاري الدخول...';
   try {
-    await loginEmail(email, pass);
+    await loginUsername(user, pass);
     // نجاح الدخول بيكمّل لوحده عن طريق مراقب الجلسة في firebase.js (onAuth)
   } catch (e) {
     $('luMsg').textContent = authError(e);
   }
 };
 
-export const forgotPw = async () => {
-  const email = $('luUser').value.trim();
-  if (!email) {
-    $('luMsg').textContent = 'اكتب إيميلك الأول وبعدين اضغط "نسيت كلمة المرور"';
+// تغيير كلمة المرور الإجباري (أول دخول) أو الاختياري
+export const doChangePw = async () => {
+  const p1 = $('pw1').value, p2 = $('pw2').value;
+  if (p1.length < 6) {
+    $('pwMsg').textContent = 'كلمة المرور لازم 6 حروف أو أرقام على الأقل';
     return;
   }
+  if (p1 !== p2) {
+    $('pwMsg').textContent = 'كلمتا المرور مش متطابقتين';
+    return;
+  }
+  $('pwMsg').textContent = 'جاري التغيير...';
   try {
-    await sendReset(email);
-    $('luMsg').textContent = 'بعتنا لينك تعيين كلمة المرور على ' + email;
+    await changeMyPassword(p1);
+    $('pwOv').style.display = 'none';
+    $('pw1').value = '';
+    $('pw2').value = '';
+    $('pwMsg').textContent = '';
+    afterLogin();
+    route();
   } catch (e) {
-    $('luMsg').textContent = authError(e);
+    $('pwMsg').textContent = authError(e);
   }
 };
 
@@ -65,6 +76,11 @@ export const hideLogin = () => {
 export const afterLogin = () => {
   const CU = state.currentUser;
   if (!CU) return;
+  if (CU.mustChangePw) {
+    // أول دخول بكلمة المرور الافتراضية: لازم يغيّرها قبل أي استخدام
+    $('pwOv').style.display = 'flex';
+    return;
+  }
   $('curUser').textContent = 'المستخدم: ' + esc(CU.name || CU.email || '') + ' (' + roleLabel(CU.role) + ')';
   $('t1').style.display = hasPerm('addBlock') ? '' : 'none';
   $('t4').style.display = hasPerm('manageUsers') ? '' : 'none';

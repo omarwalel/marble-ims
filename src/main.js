@@ -5,7 +5,7 @@ import { storage, KEYS } from './core/storage.js';
 import { initSync } from './services/firebase.js';
 import { exportX, importX, bkNote } from './services/excel.js';
 import { tab } from './ui/tabs.js';
-import { doLogin, logout, forgotPw, showLogin, hideLogin, afterLogin, afterLogout } from './ui/login.js';
+import { doLogin, logout, doChangePw, showLogin, hideLogin, afterLogin, afterLogout } from './ui/login.js';
 import {
   dupNote, updateTop, calcVol, calcArea, setMode, toggleSale, openSaleBox,
   buildLens, addBlock, initAddForm, noteManualCode,
@@ -20,7 +20,7 @@ import { printLabels, printBlock, printAll, doPrint } from './ui/print.js';
 
 // الدوال التي تستدعيها الأزرار المكتوبة داخل HTML (onclick) تُنشر على window
 Object.assign(window, {
-  tab, doLogin, logout, forgotPw, showLogin, hideLogin,
+  tab, doLogin, logout, doChangePw, showLogin, hideLogin,
   dupNote, updateTop, calcVol, calcArea, setMode, toggleSale, openSaleBox, buildLens, addBlock, noteManualCode,
   lookup, scanKey, scanImg, startCam, stopCam, clr,
   render, edit, saveEdit, del, doDel, saveSale, setStatusOf, setFilter,

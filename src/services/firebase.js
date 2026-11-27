@@ -8,7 +8,7 @@
 import { initializeApp, deleteApp } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js';
 import {
   getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut,
-  sendPasswordResetEmail, createUserWithEmailAndPassword,
+  createUserWithEmailAndPassword, updatePassword,
 } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js';
 import {
   getDatabase, ref, onValue, set, push, get, serverTimestamp,
@@ -163,16 +163,27 @@ export const initSync = async (refreshCb, statusCb, authCb) => {
   }
 };
 
-export const loginEmail = (email, pass) => signInWithEmailAndPassword(auth, email, pass);
+// الدخول باسم مستخدم داخلي — من غير إيميلات حقيقية خالص: الاسم بيتحول لعنوان داخلي
+const USER_DOMAIN = '@mims.app';
+export const emailForUsername = u => (u || '').trim().toLowerCase().replace(/\s+/g, '.') + USER_DOMAIN;
+
+export const loginUsername = (username, pass) => signInWithEmailAndPassword(auth, emailForUsername(username), pass);
 export const logoutUser = () => signOut(auth);
-export const sendReset = email => sendPasswordResetEmail(auth, email);
+
+// تغيير كلمة المرور من جوّه التطبيق (إجباري أول دخول، ومتاح للمستخدم نفسه بعد كده)
+export const changeMyPassword = async newPw => {
+  await updatePassword(auth.currentUser, newPw);
+  await set(ref(db, 'users/' + auth.currentUser.uid + '/mustChangePw'), false);
+  if (state.currentUser) state.currentUser.mustChangePw = false;
+};
 
 // إضافة حساب بائع جديد من غير ما تسجّل خروج المدير (تطبيق ثانوي مؤقت)
-export const createStaffUser = async (email, tempPass, profile) => {
+export const createStaffUser = async (username, pass, profile) => {
+  const email = emailForUsername(username);
   const secondary = initializeApp(FIREBASE_CONFIG, 'staff-' + Date.now());
   try {
     const sAuth = getAuth(secondary);
-    const cred = await createUserWithEmailAndPassword(sAuth, email, tempPass);
+    const cred = await createUserWithEmailAndPassword(sAuth, email, pass);
     await set(ref(db, 'users/' + cred.user.uid), Object.assign({ email }, profile));
     await signOut(sAuth);
     return cred.user.uid;
