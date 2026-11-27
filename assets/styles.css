@@ -44,7 +44,9 @@ input:focus,textarea:focus,select:focus{outline:0;border-color:var(--acb);box-sh
 .btn:hover{transform:translateY(-1px)}
 .btn:active{transform:translateY(0);opacity:.9}
 :root[data-theme="dark"] .btn{color:#062622}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn{color:#062622}}
+:root[data-theme="dark"] .btn.sec{color:var(--tx);border-color:var(--bd);background:transparent;box-shadow:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn{color:#062622}
+:root:not([data-theme="light"]) .btn.sec{color:var(--tx);border-color:var(--bd);background:transparent;box-shadow:none}}
 .btn.sec{background:transparent;color:var(--tx);border:1.5px solid var(--bd);font-weight:600;box-shadow:none}
 .btn.red{background:var(--er);border-color:var(--er);box-shadow:0 2px 8px rgba(220,38,38,.25)}
 .btn.sm{padding:5px 12px;font-size:13px;border-radius:8px}
