@@ -138,10 +138,15 @@ export const initSync = async (refreshCb, statusCb, authCb) => {
         return;
       }
       // لازم يكون له ملف مفعّل في /users — أي حساب غريب يتطرد فورًا
-      const snap = await get(ref(db, 'users/' + user.uid));
-      const prof = snap.val();
+      let prof = null;
+      try {
+        const snap = await get(ref(db, 'users/' + user.uid));
+        prof = snap.val();
+      } catch (e) {
+        prof = null; // جلسة ميتة أو صلاحية مرفوضة — نعتبرها غير مسجّلة
+      }
       if (!prof || prof.active === false) {
-        await signOut(auth);
+        await signOut(auth).catch(() => {});
         if (onAuth) onAuth(null, 'الحساب ده مش متفاعل في النظام — كلم المدير');
         return;
       }
