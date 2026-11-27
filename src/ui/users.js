@@ -102,8 +102,8 @@ export const saveUser = async () => {
   // حساب جديد: يتعمل في Firebase Auth بنفس كلمة المرور المكتوبة، وأول دخول بيغيّرها
   $('uMsg').textContent = 'جاري إنشاء الحساب...';
   try {
-    const uid = await createStaffUser(name, pass, { name, username: name, role, active, perms, mustChangePw: true });
-    state.users.push(Object.assign({ id: uid }, { name, username: name, role, active, perms, mustChangePw: true }));
+    const uid = await createStaffUser(name, pass, { name, username: name, role, active, perms });
+    state.users.push(Object.assign({ id: uid }, { name, username: name, role, active, perms }));
     saveUsers();
     renderUsers();
     $('uo').style.display = 'none';
