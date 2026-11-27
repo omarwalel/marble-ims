@@ -306,5 +306,11 @@ export const route = () => {
   if (!h) return;
   tab(2);
   if (state.currentUser) lookup(h);
-  else showPublic(h);
+  else {
+    // زائر على رابط عميل: اقفل طبقة الدخول لو كانت مفتوحة ووريه زرار الرجوع
+    $('loginOv').style.display = 'none';
+    const lb = $('luBack');
+    if (lb) lb.style.display = '';
+    showPublic(h);
+  }
 };
