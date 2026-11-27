@@ -93,6 +93,11 @@ export const afterLogin = () => {
 export const afterLogout = notice => {
   $('curUser').textContent = '';
   if (notice) $('luMsg').textContent = notice;
+  // اقفل شاشة تغيير كلمة المرور لو كانت مفتوحة عشان متغطّيش الصفحة العامة أو شاشة الدخول
+  const pw = $('pwOv');
+  if (pw) pw.style.display = 'none';
+  if ($('pw1')) $('pw1').value = '';
+  if ($('pw2')) $('pw2').value = '';
   if (location.hash) {
     // زائر على رابط عميل: الصفحة العامة تظهر وفيها زرار دخول
     route();
