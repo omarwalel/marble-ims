@@ -2,11 +2,10 @@
 import { state } from './core/store.js';
 import { $ } from './core/utils.js';
 import { storage, KEYS } from './core/storage.js';
-import { ensureSeedAdmin } from './services/auth.js';
 import { initSync } from './services/firebase.js';
 import { exportX, importX, bkNote } from './services/excel.js';
 import { tab } from './ui/tabs.js';
-import { doLogin, logout, autoLogin, saveForcePw, showLogin } from './ui/login.js';
+import { doLogin, logout, forgotPw, showLogin, hideLogin, afterLogin, afterLogout } from './ui/login.js';
 import {
   dupNote, updateTop, calcVol, calcArea, setMode, toggleSale, openSaleBox,
   buildLens, addBlock, initAddForm, noteManualCode,
@@ -21,7 +20,7 @@ import { printLabels, printBlock, printAll, doPrint } from './ui/print.js';
 
 // الدوال التي تستدعيها الأزرار المكتوبة داخل HTML (onclick) تُنشر على window
 Object.assign(window, {
-  tab, doLogin, logout, saveForcePw, showLogin,
+  tab, doLogin, logout, forgotPw, showLogin, hideLogin,
   dupNote, updateTop, calcVol, calcArea, setMode, toggleSale, openSaleBox, buildLens, addBlock, noteManualCode,
   lookup, scanKey, scanImg, startCam, stopCam, clr,
   render, edit, saveEdit, del, doDel, saveSale, setStatusOf, setFilter,
@@ -63,26 +62,32 @@ const updateSyncStatus = (ok, text) => {
   el.style.color = ok ? 'var(--ok)' : 'var(--mut)';
 };
 
+// نتيجة فحص الجلسة من Firebase: بائع مفعّل → دخول كامل، غير كده → صفحة عامة أو شاشة دخول
+const onAuth = (profile, notice) => {
+  if (profile) {
+    hideLogin();
+    afterLogin();
+    route();
+  } else {
+    afterLogout(notice);
+  }
+};
+
 const boot = async () => {
   const savedTheme = storage.getString(KEYS.theme);
   if (savedTheme) document.documentElement.dataset.theme = savedTheme;
   updateThemeBtn();
   $('themeBtn').addEventListener('click', toggleTheme);
 
-  await ensureSeedAdmin();
   initAddForm();
   render();
   bkNote();
-  autoLogin();
   route();
   window.addEventListener('hashchange', route);
 
-  // الاتصال بالسحابة بعد العرض الأول: البيانات المحلية تظهر فورًا ثم تتحدث لحظيًا
-  initSync(refreshViews, updateSyncStatus).then(ok => {
-    if (ok) {
-      render();
-      route();
-    }
+  // الاتصال بالسحابة: الزائر يشوف /public فقط، والبائع يدخل بحسابه فيشوف كل حاجة
+  initSync(refreshViews, updateSyncStatus, onAuth).then(ok => {
+    if (ok) route();
   });
 };
 

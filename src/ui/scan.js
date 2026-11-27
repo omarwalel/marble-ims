@@ -64,24 +64,52 @@ const showSlab = b => {
   $('scan').focus();
 };
 
-// عرض عام محدود لأي حد يمسح الـ QR من غير تسجيل دخول: يشوف الحالة الحالية بس
+// صفحة العميل العامة: أي حد يمسح الـ QR يشوف بيانات المنتج والحالة الحالية — من غير أسعار
+// ولا بيانات بيع. البيانات بتيجي من /public (نسخة مصفّاة على السيرفر) ومتحدثة لحظيًا.
+// في آخر الصفحة زرار دخول للبائعين: بعد الدخول يشوف الأسعار والتفاصيل الكاملة.
 export const showPublic = h0 => {
   const code = h0;
-  const b = state.data.find(x => x.code === code) || state.data.find(x => blkOf(x) === code);
-  const loginBtn = '<div class="row"><button class="btn" onclick="showLogin()">تسجيل الدخول</button></div>';
+  const pub = state.publicData || [];
+  const b = pub.find(x => x.code === code) || pub.find(x => blkOf(x) === code);
+  const loginRow =
+    '<div class="row" style="margin-top:14px;border-top:1px solid var(--bd);padding-top:14px">' +
+    '<button class="btn" onclick="showLogin()">تسجيل دخول البائعين</button></div>' +
+    '<div style="color:var(--mut);font-size:12px;margin-top:6px">للبائعين والإدارة فقط — بعد الدخول تظهر الأسعار والتفاصيل الكاملة</div>';
   if (!b) {
-    $('res').innerHTML = '<div class="msg er">الكود ' + esc(code) + ' مش موجود في السجل</div>' + loginBtn;
+    $('res').innerHTML =
+      '<div class="msg er">الكود ' + esc(code) + ' مش موجود في السجل</div>' + loginRow;
     return;
   }
-  const g = state.data.filter(x => blkOf(x) === blkOf(b));
-  const piece = b.raw || blkOf(b) === b.code ? '' : '<div>رقم الطولة: <b>' + pcOf(b) + '</b>' + (b.pieces ? ' من ' + b.pieces : '') + '</div>';
-  $('res').innerHTML =
-    '<div class="info" style="margin-top:10px"><div>نوع البلوك: <b>' + esc(b.name) + (b.serial ? ' #' + b.serial : '') +
-    '</b></div><div>كود البلوك: <b>' + esc(blkOf(b)) + '</b></div>' + piece +
+  const g = pub.filter(x => blkOf(x) === blkOf(b));
+  const isBlockView = b.raw || blkOf(b) === b.code;
+  const piece = isBlockView
+    ? ''
+    : '<div>رقم الطولة: <b>' + pcOf(b) + '</b>' + (b.pieces ? ' من ' + b.pieces : '') + '</div>';
+  let h =
+    '<div class="info" style="margin-top:10px"><div>نوع البلوك: <b>' + esc(b.name) +
+    (b.serial ? ' #' + b.serial : '') + '</b></div><div>كود البلوك: <b>' + esc(blkOf(b)) + '</b></div>' + piece +
+    (b.country ? '<div>بلد المنشأ: <b>' + esc(b.country) + '</b></div>' : '') +
+    (b.bl ? '<div>أبعاد البلوك (متر): <b dir="ltr">' + m2(b.bl) + ' × ' + m2(b.bw) + ' × ' + m2(b.bh) +
+      '</b></div><div>الحجم: <b>' + (b.vol || vol(b.bl, b.bw, b.bh)) + '</b> م³</div>' : '') +
     (b.length ? '<div>المقاس: <b dir="ltr">' + b.length + ' × ' + b.width + '</b> سم</div>' : '') +
-    '<div>الحالة الحالية: ' + bdg(b.raw || g.length === 1 ? [b] : (blkOf(b) === b.code && !b.raw ? g : [b])) + '</div>' +
-    '<div>التاريخ: <b>' + esc(b.date) + '</b></div></div>' +
-    '<div class="msg ok">الحالة بتتحدث لحظيًا — أي تغيير في المصنع يظهر هنا فورًا</div>' + loginBtn;
+    (b.finish ? '<div>الFinish: <b>' + esc(b.finish) + '</b></div>' : '') +
+    '<div>التصنيع: <b>' + (b.raw ? 'خام' : 'مصنع') + '</b></div>' +
+    (!b.raw && isBlockView ? '<div>عدد الطولات: <b>' + g.length + '</b></div><div>إجمالي المساحة: <b>' +
+      totArea(g) + '</b> م²</div>' : '') +
+    (b.area || (b.length && b.width) ? '<div>المساحة: <b>' + (b.area ?? ar(b.length, b.width)) + '</b> م²</div>' : '') +
+    '<div>الحالة الحالية: ' + bdg(isBlockView && !b.raw ? g : [b]) + '</div>' +
+    '<div>التاريخ: <b>' + esc(b.date) + '</b></div></div>';
+  if (!b.raw && isBlockView && g.length > 1) {
+    h +=
+      '<div class="scroll"><table style="margin-top:10px"><tr><th>رقم الطولة</th><th>الطول</th><th>العرض</th>' +
+      '<th>المساحة م²</th><th>Finish</th><th>الحالة</th></tr>' +
+      g.map(x =>
+        '<tr><td>' + pcOf(x) + '</td><td>' + x.length + '</td><td>' + x.width + '</td><td>' +
+        (x.area ?? ar(x.length, x.width)) + '</td><td>' + esc(x.finish || '') + '</td><td>' + bdg([x]) + '</td></tr>'
+      ).join('') + '</table></div>';
+  }
+  h += '<div class="msg ok">الحالة بتتحدث لحظيًا — أي تغيير في المصنع يظهر هنا فورًا</div>' + loginRow;
+  $('res').innerHTML = h;
 };
 
 // قراءة محتوى ملصق قديم (نص) وعرضه — الملصقات الجديدة روابط وتدخل من route/lookup مباشرة

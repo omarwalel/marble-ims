@@ -5,6 +5,7 @@ import { pushBlocks, pushUsers } from '../services/firebase.js';
 export const state = {
   data: storage.getJSON(KEYS.blocks, []),
   users: storage.getJSON(KEYS.users, []),
+  publicData: [], // نسخة العميل العامة (بدون أسعار) — بتتملى من /public
   currentUser: null,
 };
 
