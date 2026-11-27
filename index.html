@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>IMS for marble</title>
+<script>
+// تطبيق الوضع الليلي المحفوظ قبل تحميل الستايل لتجنب الوميض
+try{const t=localStorage.getItem('marble_theme');if(t)document.documentElement.dataset.theme=t}catch(e){}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<div class="wrap">
+<h1>نظام إدارة مخزون الرخام<span class="sm2">IMS for Marble</span></h1>
+<div id="dbst" style="font-size:12px;color:var(--mut);margin:-6px 0 4px"></div>
+<div class="row" style="margin:0 0 10px;justify-content:space-between;align-items:center"><span id="curUser" style="font-size:13px;color:var(--mut)"></span><span style="display:flex;gap:8px"><button class="btn sec" id="themeBtn" style="padding:6px 10px" title="تبديل الوضع الليلي">🌙</button><button class="btn sec" onclick="logout()" style="padding:6px 10px">خروج</button></span></div>
+<div class="tabs">
+ <button id="t1" class="on" onclick="tab(1)">إضافة مخزون</button>
+ <button id="t2" onclick="tab(2)">السجلات</button>
+ <button id="t3" onclick="tab(3)">إدارة البيانات</button>
+ <button id="t4" onclick="tab(4)">إدارة المستخدمين</button>
+</div>
+
+<div id="p1">
+ <div class="card">
+  <div class="grid">
+   <div class="full info" id="top"></div>
+   <div class="full sub">بيانات البلوك</div>
+   <div class="full"><label>اسم البلوك</label><input id="name" placeholder="مثال: جلالة" oninput="dupNote()" onchange="dupNote()" onkeyup="dupNote()"><div id="dup"></div></div>
+   <div><label>بلد المنشأ</label><input id="country"></div>
+   <div><label>كود البلوك</label><input id="bno" dir="ltr" oninput="noteManualCode(this)"></div>
+   <div><label>الطول (سم)</label><input id="bl" type="number" step="any" inputmode="decimal" oninput="calcVol()"></div>
+   <div><label>العرض (سم)</label><input id="bw" type="number" step="any" inputmode="decimal" oninput="calcVol()"></div>
+   <div class="full"><label>الارتفاع (سم)</label><input id="bh" type="number" step="any" inputmode="decimal" oninput="calcVol()"></div>
+   <div class="full vbox" id="vol"></div>
+   <div class="full"><label>ملاحظات البلوك (اختياري)</label><input id="bnotes"></div>
+   <div><label>التاريخ</label><input id="date" type="date"></div>
+   <div><label>حالة البلوك</label><select id="bstat" onchange="toggleSale()"><option value="0">متاح</option><option value="1">مباع</option></select></div>
+   <div class="full" id="saleToggle"><button type="button" class="btn sec sm" onclick="openSaleBox()">إضافة بيانات عميل</button></div>
+   <div class="full grid hide" id="saleBox" style="padding:0">
+    <div class="full sub">بيانات البيع (اختياري)</div>
+    <div><label>رقم الإيصال</label><input id="rcpt"></div>
+    <div><label>اسم العميل</label><input id="cust"></div>
+    <div class="full"><label>تواصل العميل</label><input id="contact" placeholder="رقم الموبايل أو أي وسيلة تواصل"></div>
+   </div>
+   <div class="full sub">حالة التصنيع</div>
+   <div class="full seg"><button type="button" id="mF" onclick="setMode('fact')">مصنع</button><button type="button" id="mR" onclick="setMode('raw')">خام</button></div>
+   <div class="full grid hide" id="factBox" style="padding:0">
+    <div class="full"><label>عدد الطولات</label><input id="cnt" type="number" min="1" max="200" value="1" oninput="buildLens()"></div>
+    <div class="full grid" id="lens"></div>
+   </div>
+  </div>
+  <div class="row"><button class="btn" onclick="addBlock(true)">حفظ</button></div>
+  <div id="m1"></div>
+ </div>
+</div>
+
+<div id="p2" class="hide">
+ <div class="card">
+  <label>امسح الباركود بالسكانر (أو اكتب الكود واضغط Enter)</label>
+  <input id="scan" placeholder="كود البلوك مثل B-0001" onkeydown="scanKey(event)">
+  <div class="row"><button class="btn" onclick="lookup(scan.value)">بحث</button><button class="btn sec" id="camBtn" onclick="startCam()">مسح بالكاميرا</button><label class="btn sec" style="margin:0;color:var(--tx)">تصوير QR<input type="file" accept="image/*" capture="environment" class="hide" onchange="scanImg(this)"></label><div id="rdr2" class="hide"></div><button class="btn sec hide" id="camStop" onclick="stopCam()">إيقاف الكاميرا</button></div>
+  <div id="rdr" class="hide" style="width:100%;margin-top:10px"></div>
+  <div id="res"></div><button class="btn sec rclr" style="margin-top:10px" onclick="clr()">مسح النتيجة وبحث جديد</button>
+ </div>
+</div>
+
+<div id="p3" class="hide">
+ <div class="card">
+  <div class="row" style="margin-top:0">
+   <button class="btn" onclick="exportX()">نسخة احتياطية Excel (كل البيانات)</button>
+   <label class="btn sec" style="margin:0;color:var(--tx)">استرجاع من Excel<input type="file" accept=".xlsx,.xls,.csv" class="hide" onchange="importX(this)"></label>
+   <button class="btn sec" onclick="printAll()">طباعة كل الباركودات</button>
+  </div>
+  <div id="bk" class="msg er" style="margin-top:10px"></div><div id="m3"></div>
+  <div style="display:flex;gap:8px;margin-top:10px"><input id="q" placeholder="بحث في السجل (اسم، كود، تاريخ، ملاحظات...)" oninput="render()" style="flex:1"><button class="btn sec" onclick="$('q').value='';render();$('q').focus()">مسح البحث</button></div>
+ </div>
+ <div class="card scroll"><div class="sub" style="margin-bottom:6px">ملخص البلوكات</div><table id="bsum"></table></div>
+ <div class="card scroll"><div class="sub" style="margin-bottom:6px">تفاصيل الطولات</div><table id="tbl"></table></div>
+</div>
+
+<div id="p4" class="hide">
+ <div class="card"><div class="row" style="margin-top:0"><button class="btn" onclick="newUser()">مستخدم جديد</button></div></div>
+ <div class="card scroll"><table id="utbl"></table></div>
+</div>
+</div>
+<div id="ov" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;align-items:flex-start;justify-content:center;overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px 12px"><div class="card" style="max-width:700px;width:100%;margin:0"><div class="row" style="margin-top:0"><button class="btn" onclick="doPrint()">طباعة</button><button class="btn sec" onclick="$('ov').style.display='none'">إغلاق</button></div><div id="ovMsg" style="color:#c62828;margin-top:8px"></div><div id="ovBody" style="text-align:center;margin-top:10px"></div></div></div>
+<div id="ed" class="ovl"><div class="card" style="max-width:420px;width:100%;margin:0"><b>تعديل</b><div class="grid" style="margin-top:8px"><div class="full"><label>اسم البلوك</label><input id="en"></div><div class="full"><label>بلد المنشأ</label><input id="ec"></div><div><label>طول البلوك (سم)</label><input id="ebl" type="number" step="any"></div><div><label>عرض البلوك (سم)</label><input id="ebw" type="number" step="any"></div><div class="full"><label>ارتفاع البلوك (سم)</label><input id="ebh" type="number" step="any"></div><div class="full"><label>ملاحظات البلوك</label><input id="ebn"></div><div class="full"><label>رقم الإيصال (اختياري)</label><input id="ercpt"></div><div class="full"><label>اسم العميل (اختياري)</label><input id="ecu"></div><div class="full"><label>تواصل العميل (اختياري)</label><input id="econ"></div><div class="full grid" id="eSlab" style="padding:0"><div class="full sub">بيانات الطولة</div><div><label>الطول (سم)</label><input id="el" type="number" step="any"></div><div><label>العرض (سم)</label><input id="ew" type="number" step="any"></div><div class="full"><label>Finish</label><input id="ef"></div><div class="full"><label>ملاحظات الطولة</label><input id="eo"></div></div><div class="full hide" id="ePriceWrap"><label>السعر</label><input id="ePrice" type="number" step="any" min="0"></div></div><div id="em" style="color:#c62828;margin-top:6px"></div><div class="row"><button class="btn" onclick="saveEdit()">حفظ</button><button class="btn sec" onclick="$('ed').style.display='none'">إلغاء</button></div></div></div>
+<div id="so" class="ovl"><div class="card" style="max-width:420px;width:100%;margin:0"><b>بيانات البيع</b><div id="soT" style="color:var(--mut);font-size:13px;margin-top:2px"></div><div class="grid" style="margin-top:8px"><div class="full"><label>رقم الإيصال</label><input id="sr"></div><div class="full"><label>اسم العميل</label><input id="sn"></div><div class="full"><label>تواصل العميل</label><input id="sc"></div></div><div class="row"><button class="btn" onclick="saveSale()">حفظ</button><button class="btn sec" onclick="$('so').style.display='none'">تخطي</button></div></div></div>
+<div id="dl" class="ovl"><div class="card" style="max-width:380px;width:100%;margin:0"><div id="dt"></div><div class="row"><button class="btn red" onclick="doDel()">حذف</button><button class="btn sec" onclick="$('dl').style.display='none'">إلغاء</button></div></div></div>
+<div id="uo" class="ovl"><div class="card" style="max-width:460px;width:100%;margin:0"><b id="uoTitle">مستخدم جديد</b><div class="grid" style="margin-top:8px"><div><label>اسم المستخدم</label><input id="uUser" dir="ltr"></div><div><label>كلمة المرور</label><input id="uPass" dir="ltr"></div><div class="full"><label>الدور</label><select id="uRole" onchange="applyRolePreset()"><option value="admin">Admin</option><option value="employee">Employee</option><option value="price_manager">Price Manager</option></select></div><div class="full"><label><input type="checkbox" id="uActive" checked style="width:auto;display:inline-block;margin-left:6px">الحساب مفعّل</label></div><div class="full"><label>اختصار سريع للصلاحيات</label><div class="row" style="margin-top:0"><button type="button" class="btn sec" onclick="buildPerms({view:1})">مشاهدة بس (من غير تعديل)</button><button type="button" class="btn sec" onclick="buildPerms({view:1,addBlock:1,editBlock:1,scan:1,exportData:1})">يضيف ويعدّل</button><button type="button" class="btn sec" onclick="buildPerms({view:1,addBlock:1,editBlock:1,delBlock:1,scan:1,importData:1,exportData:1})">صلاحية كاملة على المخزون</button></div></div><div class="full" id="uPerms"></div></div><div id="uMsg" style="color:#c62828;margin-top:6px"></div><div class="row"><button class="btn" onclick="saveUser()">حفظ</button><button class="btn sec" onclick="$('uo').style.display='none'">إلغاء</button></div></div></div>
+<div id="fp" class="ovl"><div class="card" style="max-width:380px;width:100%;margin:0"><b>غيّر كلمة المرور</b><div style="color:var(--mut);font-size:13px;margin-top:4px">انت داخل بكلمة المرور الافتراضية. لازم تختار كلمة جديدة قبل ما تكمل.</div><div class="grid" style="margin-top:8px"><div class="full"><label>كلمة المرور الجديدة</label><input id="fp1" type="password" dir="ltr"></div><div class="full"><label>تأكيد كلمة المرور</label><input id="fp2" type="password" dir="ltr" onkeydown="if(event.key==='Enter')saveForcePw()"></div></div><div id="fpMsg" style="color:#c62828;margin-top:6px"></div><div class="row"><button class="btn" onclick="saveForcePw()">حفظ ودخول</button></div></div></div>
+<div id="loginOv" class="ovl" style="display:flex"><div class="card" style="max-width:360px;width:100%;margin:0"><b>تسجيل الدخول</b><div class="grid" style="margin-top:8px"><div class="full"><label>اسم المستخدم</label><input id="luUser" dir="ltr"></div><div class="full"><label>كلمة المرور</label><input id="luPass" type="password" dir="ltr" onkeydown="if(event.key==='Enter')doLogin()"></div></div><div id="luMsg" style="color:#c62828;margin-top:6px"></div><div class="row"><button class="btn" onclick="doLogin()">دخول</button></div></div></div>
+<div id="printArea"></div>
+<script>
+// $ مساعد مختصر يحتاجه زر مسح البحث قبل تحميل الوحدات
+function $(id){return document.getElementById(id)}
+</script>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
