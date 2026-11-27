@@ -11,6 +11,9 @@ try{const t=localStorage.getItem('marble_theme');if(t)document.documentElement.d
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/styles.css">
 </head>
 <body>
@@ -22,6 +25,7 @@ try{const t=localStorage.getItem('marble_theme');if(t)document.documentElement.d
  <button id="t1" class="on" onclick="tab(1)">إضافة مخزون</button>
  <button id="t2" onclick="tab(2)">السجلات</button>
  <button id="t3" onclick="tab(3)">إدارة البيانات</button>
+ <button id="t5" onclick="tab(5)">النشاط</button>
  <button id="t4" onclick="tab(4)">إدارة المستخدمين</button>
 </div>
 
@@ -39,7 +43,7 @@ try{const t=localStorage.getItem('marble_theme');if(t)document.documentElement.d
    <div class="full vbox" id="vol"></div>
    <div class="full"><label>ملاحظات البلوك (اختياري)</label><input id="bnotes"></div>
    <div><label>التاريخ</label><input id="date" type="date"></div>
-   <div><label>حالة البلوك</label><select id="bstat" onchange="toggleSale()"><option value="0">متاح</option><option value="1">مباع</option></select></div>
+   <div><label>حالة البلوك</label><select id="bstat" onchange="toggleSale()"><option value="0">متاح</option><option value="2">محجوز</option><option value="1">مباع</option></select></div>
    <div class="full" id="saleToggle"><button type="button" class="btn sec sm" onclick="openSaleBox()">إضافة بيانات عميل</button></div>
    <div class="full grid hide" id="saleBox" style="padding:0">
     <div class="full sub">بيانات البيع (اختياري)</div>
@@ -77,10 +81,14 @@ try{const t=localStorage.getItem('marble_theme');if(t)document.documentElement.d
    <button class="btn sec" onclick="printAll()">طباعة كل الباركودات</button>
   </div>
   <div id="bk" class="msg er" style="margin-top:10px"></div><div id="m3"></div>
-  <div style="display:flex;gap:8px;margin-top:10px"><input id="q" placeholder="بحث في السجل (اسم، كود، تاريخ، ملاحظات...)" oninput="render()" style="flex:1"><button class="btn sec" onclick="$('q').value='';render();$('q').focus()">مسح البحث</button></div>
+  <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><input id="q" placeholder="بحث في السجل (اسم، كود، تاريخ، ملاحظات...)" oninput="render()" style="flex:1;min-width:180px"><select id="fSt" onchange="setFilter('st',this.value)" style="width:auto"><option value="">كل الحالات</option><option value="available">متاح</option><option value="reserved">محجوز</option><option value="sold">مباع</option></select><select id="fMode" onchange="setFilter('mode',this.value)" style="width:auto"><option value="">مصنع + خام</option><option value="fact">مصنع</option><option value="raw">خام</option></select><button class="btn sec" onclick="$('q').value='';render();$('q').focus()">مسح البحث</button></div>
  </div>
  <div class="card scroll"><div class="sub" style="margin-bottom:6px">ملخص البلوكات</div><table id="bsum"></table></div>
  <div class="card scroll"><div class="sub" style="margin-bottom:6px">تفاصيل الطولات</div><table id="tbl"></table></div>
+</div>
+
+<div id="p5" class="hide">
+ <div class="card"><div class="sub" style="margin-bottom:6px">سجل العمليات — لحظي من كل الأجهزة</div><div id="logmsg" style="color:var(--mut);font-size:13px;margin-top:6px"></div><div class="scroll"><table id="logtbl"></table></div></div>
 </div>
 
 <div id="p4" class="hide">

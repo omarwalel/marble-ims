@@ -1,5 +1,6 @@
-// الحالة المركزية للتطبيق وعمليات الحفظ
+// الحالة المركزية للتطبيق وعمليات الحفظ (محلي + سحابي)
 import { storage, KEYS } from './storage.js';
+import { pushBlocks, pushUsers } from '../services/firebase.js';
 
 export const state = {
   data: storage.getJSON(KEYS.blocks, []),
@@ -7,5 +8,6 @@ export const state = {
   currentUser: null,
 };
 
-export const saveBlocks = () => storage.setJSON(KEYS.blocks, state.data);
-export const saveUsers = () => storage.setJSON(KEYS.users, state.users);
+// الحفظ يكتب الكاش المحلي فورًا ثم يزامن مع السحابة (firebase.js)
+export const saveBlocks = () => pushBlocks();
+export const saveUsers = () => pushUsers();

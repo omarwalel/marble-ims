@@ -1,4 +1,4 @@
-// ثوابت التطبيق: الصلاحيات، الأدوار، وحروف اختصارات أسماء البلوكات
+// ثوابت التطبيق: الصلاحيات، الأدوار، حروف الاختصارات، إعدادات المزامنة السحابية
 export const PERMS = [
   ['view', 'عرض المخزون'],
   ['addBlock', 'إضافة بلوكات'],
@@ -19,6 +19,21 @@ export const ROLE_DEF = {
   admin: {},
   employee: { view: 1, addBlock: 1, editBlock: 1, scan: 1, exportData: 1 },
   price_manager: { view: 1, viewPrice: 1, addPrice: 1, editPrice: 1, scan: 1 },
+};
+
+// حالات الطولة/البلوك
+export const STATUS = { available: 'متاح', reserved: 'محجوز', sold: 'مباع' };
+export const STATUS_KEYS = ['available', 'reserved', 'sold'];
+
+// إعدادات Firebase (Realtime Database) — مفتاح الويب ليس سرًا، حمايته بقواعد القاعدة
+export const FIREBASE_CONFIG = {
+  apiKey: 'AIzaSyARRk_BFtLOB8hdPjFIWQzkpsIGo0PmiFE',
+  authDomain: 'marble-ims.firebaseapp.com',
+  databaseURL: 'https://marble-ims-default-rtdb.europe-west1.firebasedatabase.app',
+  projectId: 'marble-ims',
+  storageBucket: 'marble-ims.firebasestorage.app',
+  messagingSenderId: '217942868250',
+  appId: '1:217942868250:web:f4e8a3590c4e3ffd722ca3',
 };
 
 export const AR = {

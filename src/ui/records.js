@@ -1,10 +1,19 @@
-// شاشة إدارة البيانات: السجل الكامل، البحث، التعديل، الحذف، بيانات البيع
+// شاشة إدارة البيانات: السجل الكامل، البحث والفلاتر، التعديل، الحذف، بيانات البيع
 import { state, saveBlocks } from '../core/store.js';
 import { $, msg, esc } from '../core/utils.js';
 import { hasPerm } from '../services/auth.js';
-import { blkOf, pcOf, ar, vol, totArea, bdg } from '../domain/blocks.js';
+import { logAction } from '../services/firebase.js';
+import { blkOf, pcOf, ar, vol, totArea, bdg, statusOf } from '../domain/blocks.js';
+import { STATUS } from '../config.js';
 import { sel } from './common.js';
 import { lookup, showBlock } from './scan.js';
+
+const FLT = { st: '', mode: '' };
+
+export const setFilter = (k, v) => {
+  FLT[k] = v;
+  render();
+};
 
 export const render = () => {
   const q = ($('q').value || '').toLowerCase();
@@ -12,8 +21,12 @@ export const render = () => {
     (b.code + ' ' + blkOf(b) + ' ' + b.name + ' ' + (b.country || '') + ' ' + (b.finish || '') + ' ' +
       (b.cust || '') + ' ' + (b.rcpt || '') + ' ' + (b.contact || '') + ' ' + (b.notes || '') + ' ' +
       (b.bnotes || '') + ' ' + b.date + ' ' + b.length + ' ' + b.width + ' ' +
-      (b.raw ? 'خام ' : 'مصنع ') + (b.sold ? 'مباع' : 'متاح')).toLowerCase();
-  const rows = state.data.map((b, i) => [b, i]).filter(([b]) => !q || hay(b).includes(q));
+      (b.raw ? 'خام ' : 'مصنع ') + STATUS[statusOf(b)]).toLowerCase();
+  const rows = state.data
+    .map((b, i) => [b, i])
+    .filter(([b]) => !q || hay(b).includes(q))
+    .filter(([b]) => !FLT.st || statusOf(b) === FLT.st)
+    .filter(([b]) => !FLT.mode || (FLT.mode === 'raw' ? b.raw : !b.raw));
   const seen = {}, gs = [];
   rows.forEach(([b]) => {
     const k = blkOf(b);
@@ -127,6 +140,7 @@ export const saveEdit = () => {
     });
   }
   saveBlocks();
+  logAction('edit', 'عدّل بيانات ' + b.code, b.code);
   render();
   $('ed').style.display = 'none';
 };
@@ -142,11 +156,13 @@ export const del = i => {
 };
 
 export const doDel = () => {
+  const code = state.data[di].code;
   const bk = blkOf(state.data[di]);
   state.data.splice(di, 1);
   const gl = state.data.filter(x => blkOf(x) === bk);
   gl.forEach(x => (x.pieces = gl.length));
   saveBlocks();
+  logAction('delete', 'حذف ' + code, code);
   render();
   $('dl').style.display = 'none';
 };
@@ -172,6 +188,7 @@ export const saveSale = () => {
     b.cust = $('sn').value.trim();
     b.contact = $('sc').value.trim();
     saveBlocks();
+    if (b.cust || b.rcpt) logAction('sale', 'سجّل بيانات بيع ' + b.code + (b.cust ? ' — العميل: ' + b.cust : ''), b.code);
     render();
     if (soM === 1) lookup(soCode);
     else if (soM !== 2) showBlock(state.data.filter(x => blkOf(x) === blkOf(b)));

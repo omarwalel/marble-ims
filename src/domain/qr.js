@@ -1,41 +1,15 @@
 // بناء وقراءة محتوى الـ QR الخاص بالبلوكات والطولات
-import { blkOf, pcOf, ar, totArea } from './blocks.js';
+// الملصقات الجديدة تحمل رابطًا مباشرًا يفتح صفحة الطولة/البلوك بحالتها الحالية،
+// فيفضل الـ QR المطبوع صالحًا مهما اتغيّرت البيانات. الملصقات القديمة (نصوص) لسه مدعومة في الماسح.
+const APP_URL = 'https://youssef336.github.io/marble-ims/';
 
-const cl = s => String(s ?? '').replace(/[;=|\n\r]/g, ' ').trim();
+export const qrUrl = code => APP_URL + '#' + encodeURIComponent(code);
 
-export const qrData = b => {
-  const L = ['نوع البلوك: ' + cl(b.name) + (b.serial ? ' #' + b.serial : ''), 'رقم البلوك: ' + cl(blkOf(b))];
-  if (b.country) L.push('بلد المنشأ: ' + cl(b.country));
-  L.push(
-    'رقم الطولة: ' + pcOf(b) + (b.pieces ? ' من ' + b.pieces : ''),
-    'الكود: ' + cl(b.code),
-    'الطول: ' + b.length + ' سم',
-    'العرض: ' + b.width + ' سم',
-    'المساحة: ' + (b.area ?? ar(b.length, b.width)) + ' م²'
-  );
-  if (b.finish) L.push('Finish: ' + cl(b.finish));
-  L.push('التاريخ: ' + cl(b.date));
-  if (b.notes) L.push('ملاحظات: ' + cl(b.notes).slice(0, 80));
-  return L.join('\n');
-};
+export const qrData = b => qrUrl(b.code);
 
-export const qrBlock = g => {
-  const b = g[0], r = !!b.raw;
-  const L = ['نوع البلوك: ' + cl(b.name) + (b.serial ? ' #' + b.serial : ''), 'رقم البلوك: ' + cl(blkOf(b))];
-  if (b.country) L.push('بلد المنشأ: ' + cl(b.country));
-  if (b.bl && b.bw && b.bh) L.push('أبعاد البلوك: ' + b.bl + ' × ' + b.bw + ' × ' + b.bh + ' سم');
-  if (b.vol) L.push('الحجم: ' + b.vol + ' م³');
-  if (r) L.push('الحالة: خام');
-  else L.push('عدد الطولات: ' + g.length, 'إجمالي المساحة: ' + totArea(g) + ' م²');
-  L.push('التاريخ: ' + cl(b.date));
-  if (b.bnotes) L.push('ملاحظات: ' + cl(b.bnotes).slice(0, 80));
-  if (!r && g.length <= 25)
-    g.slice()
-      .sort((x, y) => pcOf(x) - pcOf(y))
-      .forEach(x => L.push('طولة ' + pcOf(x) + ': ' + x.length + ' × ' + x.width + ' = ' + (x.area ?? ar(x.length, x.width)) + ' م²'));
-  return L.join('\n');
-};
+export const qrBlock = g => qrUrl(g[0].blk || g[0].code);
 
+// قراءة الملصقات القديمة بصيغة MB;
 export const parseMB = v => {
   const o = {};
   v.split(';')
@@ -47,6 +21,7 @@ export const parseMB = v => {
   return o;
 };
 
+// قراءة الملصقات القديمة بصيغة النص العربي متعدد الأسطر
 export const parseTxt = v => {
   const o = {}, ps = [];
   const num = s => (/[\d.]+/.exec(s) || [''])[0];

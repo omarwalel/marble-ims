@@ -2,7 +2,8 @@
 import { state, saveBlocks } from '../core/store.js';
 import { $, msg, esc, m2 } from '../core/utils.js';
 import { hasPerm } from '../services/auth.js';
-import { vol, ar, blkOf, nextCode } from '../domain/blocks.js';
+import { vol, ar, blkOf, nextCode, setStatus } from '../domain/blocks.js';
+import { logAction } from '../services/firebase.js';
 import { printLabels } from './print.js';
 import { render } from './records.js';
 
@@ -148,8 +149,9 @@ export const addBlock = noPrint => {
     return;
   }
   const serial = new Set(state.data.filter(b => b.name === name).map(b => b.blk || b.code.replace(/-\d+$/, ''))).size + 1;
-  const sold = $('bstat').value === '1', cust = $('cust').value.trim(), rcpt = $('rcpt').value.trim(), contact = $('contact').value.trim();
-  const common = { blk: base, serial, name, country, bl, bw, bh, vol: vol(bl, bw, bh), date: $('date').value, bnotes: $('bnotes').value.trim(), sold, cust, rcpt, contact };
+  const stVal = $('bstat').value === '2' ? 'reserved' : $('bstat').value === '1' ? 'sold' : 'available';
+  const cust = $('cust').value.trim(), rcpt = $('rcpt').value.trim(), contact = $('contact').value.trim();
+  const common = { blk: base, serial, name, country, bl, bw, bh, vol: vol(bl, bw, bh), date: $('date').value, bnotes: $('bnotes').value.trim(), status: stVal, sold: stVal === 'sold', cust, rcpt, contact };
   let list;
   if (MODE === 'raw') {
     list = [Object.assign({ code: base, piece: 1, pieces: 0, raw: true, length: 0, width: 0, area: 0, notes: '' }, common)];
@@ -168,8 +170,10 @@ export const addBlock = noPrint => {
       Object.assign({ code: base + '-' + (i + 1), piece: i + 1, pieces: ps.length, length: p.l, width: p.w, area: ar(p.l, p.w) || 0, finish: p.f, notes: p.n }, common)
     );
   }
+  list.forEach(b => setStatus(b, stVal));
   list.forEach(b => state.data.push(b));
   saveBlocks();
+  logAction('add', MODE === 'raw' ? 'أضاف بلوك خام ' + base : 'أضاف بلوك ' + base + ' (' + list.length + ' طولة)', base);
   render();
   msg('m1', MODE === 'raw' ? 'تم الحفظ — بلوك خام، كود: ' + base : 'تم الحفظ — ' + list.length + ' طولة/باركود: ' + list.map(b => b.code).join(' ، '));
   ['name', 'country', 'bl', 'bw', 'bh', 'bnotes'].forEach(k => ($(k).value = ''));

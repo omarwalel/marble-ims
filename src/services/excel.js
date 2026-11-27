@@ -3,7 +3,8 @@ import { state, saveBlocks } from '../core/store.js';
 import { storage, KEYS } from '../core/storage.js';
 import { $, msg } from '../core/utils.js';
 import { hasPerm } from './auth.js';
-import { blkOf, pcOf, ar, vol, totArea, blkStatus, nextCode } from '../domain/blocks.js';
+import { blkOf, pcOf, ar, vol, totArea, blkStatus, nextCode, statusLabel, setStatus } from '../domain/blocks.js';
+import { logAction } from './firebase.js';
 import { render } from '../ui/records.js';
 
 const fn = s =>
@@ -32,7 +33,7 @@ export const exportX = async k => {
       'الكود': b.code, 'رقم البلوك': blkOf(b), 'رقم الطولة': pcOf(b), 'الاسم': b.name,
       'الطول': b.length, 'العرض': b.width, 'المساحة م2': b.area ?? ar(b.length, b.width),
       'التاريخ': b.date, 'ملاحظات': b.notes, 'التسلسل': b.serial || '', 'عدد الطولات': b.pieces || '',
-      'الحالة': b.sold ? 'مباع' : 'متاح', 'رقم الإيصال': b.rcpt || '', 'اسم العميل': b.cust || '',
+      'الحالة': statusLabel(b), 'رقم الإيصال': b.rcpt || '', 'اسم العميل': b.cust || '',
       'تواصل العميل': b.contact || '', 'النوع': b.raw ? 'خام' : 'مصنع', 'بلد المنشأ': b.country || '',
       'Finish': b.finish || '', 'طول البلوك سم': b.bl || '', 'عرض البلوك سم': b.bw || '',
       'ارتفاع البلوك سم': b.bh || '', 'الحجم م3': b.vol || '', 'ملاحظات البلوك': b.bnotes || '',
@@ -66,8 +67,8 @@ export const exportX = async k => {
     g.forEach(x =>
       org.push(
         showPx
-          ? [pcOf(x), x.code, x.length, x.width, A(x), x.price || '', x.notes || '', x.sold ? 'مباع' : 'متاح']
-          : [pcOf(x), x.code, x.length, x.width, A(x), x.notes || '', x.sold ? 'مباع' : 'متاح']
+          ? [pcOf(x), x.code, x.length, x.width, A(x), x.price || '', x.notes || '', statusLabel(x)]
+          : [pcOf(x), x.code, x.length, x.width, A(x), x.notes || '', statusLabel(x)]
       )
     );
     org.push(['الإجمالي', '', '', '', t, '']);
@@ -160,7 +161,10 @@ export const importX = inp => {
         if (sr) rec.serial = sr;
         if (pcs) rec.pieces = pcs;
         const stt = String(g('الحالة', 'status')).trim();
-        if (stt) rec.sold = /مباع|sold/i.test(stt);
+        if (stt) {
+          const st = /محجوز|reserved/i.test(stt) ? 'reserved' : /مباع|sold/i.test(stt) ? 'sold' : 'available';
+          setStatus(rec, st);
+        }
         if (!code && bk) code = pc ? bk + '-' + pc : bk;
         const ex = code && state.data.find(b => b.code === code);
         if (ex) {
@@ -174,6 +178,7 @@ export const importX = inp => {
       });
       saveBlocks();
       render();
+      logAction('import', 'استورد ملف Excel: إضافة ' + add + ' وتعديل ' + upd);
       msg('m3', 'تم: إضافة ' + add + ' وتعديل ' + upd);
     } catch (err) {
       msg('m3', 'الملف مش مقروء', 'er');

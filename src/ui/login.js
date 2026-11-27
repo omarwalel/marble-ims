@@ -6,6 +6,7 @@ import {
   getSessionUser, setSessionUser,
 } from '../services/auth.js';
 import { tab } from './tabs.js';
+import { route } from './scan.js';
 
 export const doLogin = async () => {
   const u = $('luUser').value.trim(), p = $('luPass').value;
@@ -22,6 +23,7 @@ export const doLogin = async () => {
   setSessionUser(u);
   $('loginOv').style.display = 'none';
   afterLogin();
+  route();
 };
 
 export const logout = () => {
@@ -34,11 +36,17 @@ export const logout = () => {
   $('loginOv').style.display = 'flex';
 };
 
+// إظهار شاشة الدخول من العرض العام (زائر مسح QR)
+export const showLogin = () => {
+  $('loginOv').style.display = 'flex';
+};
+
 export const afterLogin = () => {
   const CU = state.currentUser;
   $('curUser').textContent = 'المستخدم: ' + esc(CU.username) + ' (' + roleLabel(CU.role) + ')';
   $('t1').style.display = hasPerm('addBlock') ? '' : 'none';
   $('t4').style.display = hasPerm('manageUsers') ? '' : 'none';
+  if ($('t5')) $('t5').style.display = hasPerm('viewLog') ? '' : 'none';
   if ($('priceWrap')) $('priceWrap').classList.toggle('hide', !hasPerm('addPrice'));
   tab(hasPerm('addBlock') ? 1 : 2);
   if (CU.mustChangePassword) showForcePw();

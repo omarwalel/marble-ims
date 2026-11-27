@@ -2,9 +2,9 @@
 import { state } from '../core/store.js';
 import { $, msg, esc, m2 } from '../core/utils.js';
 import { hasPerm } from '../services/auth.js';
-import { blkOf, pcOf, ar, vol, bdg } from '../domain/blocks.js';
+import { blkOf, pcOf, ar, vol, bdg, totArea } from '../domain/blocks.js';
 import { parseMB, parseTxt } from '../domain/qr.js';
-import { sel } from './common.js';
+import { sel, statusBtns } from './common.js';
 import { tab } from './tabs.js';
 
 export const showBlock = g0 => {
@@ -28,7 +28,7 @@ export const showBlock = g0 => {
     (b.country ? '<div>بلد المنشأ: <b>' + esc(b.country) + '</b></div>' : '') + dims +
     '<div>التصنيع: <b>' + (b.raw ? 'خام' : 'مصنع') + '</b></div><div>الحالة: ' + bdg(g) + '</div>';
   if (!b.raw)
-    h += '<div>عدد الطولات: <b>' + g.length + '</b></div><div>إجمالي المساحة: <b>' + totArea2(g) + '</b> م²</div>';
+    h += '<div>عدد الطولات: <b>' + g.length + '</b></div><div>إجمالي المساحة: <b>' + totArea(g) + '</b> م²</div>';
   h += '<div>التاريخ: <b>' + esc(b.date) + '</b></div>' + saleInfo +
     (b.bnotes ? '<div>ملاحظات البلوك: <b>' + esc(b.bnotes) + '</b></div>' : '') + '</div>';
   if (!b.raw)
@@ -39,7 +39,7 @@ export const showBlock = g0 => {
         (x.area ?? ar(x.length, x.width)) + '</td><td>' + esc(x.finish || '') + '</td><td>' + esc(x.notes) + '</td><td>' +
         esc(x.rcpt || '') + '</td><td>' + esc(x.cust || '') + '</td><td>' + esc(x.contact || '') + '</td><td>' + sel(x) + '</td></tr>'
       ).join('') + '</table></div>';
-  else h += '<div style="margin-top:10px">' + sel(b, 1) + '</div>';
+  else h += '<div style="margin-top:10px">' + statusBtns(b, 1) + '</div>';
   h +=
     '<div class="row"><button class="btn sec" onclick="exportX(\'' + esc(blkOf(b)) + '\')">تحميل Excel للبلوك</button>' +
     '<button class="btn sec" onclick="printBlock(\'' + esc(blkOf(b)) + '\')">طباعة الباركود</button></div>';
@@ -47,9 +47,44 @@ export const showBlock = g0 => {
   $('scan').focus();
 };
 
-// استيراد متأخر لتفادي الاعتماد الدائري (totArea مستخدمة هنا فقط)
-import { totArea as totArea2 } from '../domain/blocks.js';
+// عرض طولة واحدة (من نتيجة بحث بالكود الكامل)
+const showSlab = b => {
+  $('res').innerHTML =
+    '<div class="info" style="margin-top:10px"><div>نوع البلوك: <b>' + esc(b.name) + (b.serial ? ' #' + b.serial : '') +
+    '</b></div><div>رقم البلوك: <b>' + esc(blkOf(b)) + '</b></div><div>رقم الطولة: <b>' + pcOf(b) + '</b>' +
+    (b.pieces ? ' من ' + b.pieces : '') + '</div><div>الكود: <b>' + esc(b.code) + '</b></div>' +
+    (b.country ? '<div>بلد المنشأ: <b>' + esc(b.country) + '</b></div>' : '') +
+    (b.finish ? '<div>الFinish: <b>' + esc(b.finish) + '</b></div>' : '') +
+    '<div>الطول: <b>' + b.length + '</b> سم</div><div>العرض: <b>' + b.width + '</b> سم</div><div>المساحة: <b>' +
+    (b.area ?? ar(b.length, b.width)) + '</b> م²</div><div>التاريخ: <b>' + esc(b.date) + '</b></div>' +
+    (b.rcpt ? '<div>رقم الإيصال: <b>' + esc(b.rcpt) + '</b></div>' : '') +
+    (b.cust ? '<div>اسم العميل: <b>' + esc(b.cust) + '</b></div>' : '') +
+    (b.contact ? '<div>تواصل العميل: <b>' + esc(b.contact) + '</b></div>' : '') +
+    '<div>الحالة: ' + statusBtns(b, 1) + '</div><div>ملاحظات: ' + esc(b.notes) + '</div>' + '</div>';
+  $('scan').focus();
+};
 
+// عرض عام محدود لأي حد يمسح الـ QR من غير تسجيل دخول: يشوف الحالة الحالية بس
+export const showPublic = h0 => {
+  const code = h0;
+  const b = state.data.find(x => x.code === code) || state.data.find(x => blkOf(x) === code);
+  const loginBtn = '<div class="row"><button class="btn" onclick="showLogin()">تسجيل الدخول</button></div>';
+  if (!b) {
+    $('res').innerHTML = '<div class="msg er">الكود ' + esc(code) + ' مش موجود في السجل</div>' + loginBtn;
+    return;
+  }
+  const g = state.data.filter(x => blkOf(x) === blkOf(b));
+  const piece = b.raw || blkOf(b) === b.code ? '' : '<div>رقم الطولة: <b>' + pcOf(b) + '</b>' + (b.pieces ? ' من ' + b.pieces : '') + '</div>';
+  $('res').innerHTML =
+    '<div class="info" style="margin-top:10px"><div>نوع البلوك: <b>' + esc(b.name) + (b.serial ? ' #' + b.serial : '') +
+    '</b></div><div>كود البلوك: <b>' + esc(blkOf(b)) + '</b></div>' + piece +
+    (b.length ? '<div>المقاس: <b dir="ltr">' + b.length + ' × ' + b.width + '</b> سم</div>' : '') +
+    '<div>الحالة الحالية: ' + bdg(b.raw || g.length === 1 ? [b] : (blkOf(b) === b.code && !b.raw ? g : [b])) + '</div>' +
+    '<div>التاريخ: <b>' + esc(b.date) + '</b></div></div>' +
+    '<div class="msg ok">الحالة بتتحدث لحظيًا — أي تغيير في المصنع يظهر هنا فورًا</div>' + loginBtn;
+};
+
+// قراءة محتوى ملصق قديم (نص) وعرضه — الملصقات الجديدة روابط وتدخل من route/lookup مباشرة
 const showQR = v => {
   const o = v.indexOf('MB;') === 0 ? parseMB(v) : parseTxt(v);
   $('scan').value = '';
@@ -65,7 +100,7 @@ const showQR = v => {
   const xr = () =>
     (o.c ? row('بلد المنشأ', o.c) : '') + (o.bd ? row('أبعاد البلوك', o.bd) : '') +
     (o.v ? row('الحجم م³', o.v) : '') + (o.st ? row('الحالة', o.st) : '') + (o.f ? row('Finish', o.f) : '');
-  let h = '<div class="msg ok">البيانات دي مقروءة من الباركود نفسه</div><div class="info" style="margin-top:10px">';
+  let h = '<div class="msg ok">البيانات دي مقروءة من ملصق قديم — الحالة الحالية تظهر بالبحث بالكود</div><div class="info" style="margin-top:10px">';
   if (o.p) {
     h +=
       row('نوع البلوك', o.name) + row('رقم البلوك', o.blk) + xr() + row('عدد الطولات', o.n) +
@@ -142,19 +177,7 @@ export const lookup = v => {
     $('res').innerHTML = '<div class="msg er">مفيش بلوك بالكود: ' + esc(v) + '</div>';
     return;
   }
-  $('res').innerHTML =
-    '<div class="info" style="margin-top:10px"><div>نوع البلوك: <b>' + esc(b.name) + (b.serial ? ' #' + b.serial : '') +
-    '</b></div><div>رقم البلوك: <b>' + esc(blkOf(b)) + '</b></div><div>رقم الطولة: <b>' + pcOf(b) + '</b>' +
-    (b.pieces ? ' من ' + b.pieces : '') + '</div><div>الكود: <b>' + esc(b.code) + '</b></div>' +
-    (b.country ? '<div>بلد المنشأ: <b>' + esc(b.country) + '</b></div>' : '') +
-    (b.finish ? '<div>الFinish: <b>' + esc(b.finish) + '</b></div>' : '') +
-    '<div>الطول: <b>' + b.length + '</b> سم</div><div>العرض: <b>' + b.width + '</b> سم</div><div>المساحة: <b>' +
-    (b.area ?? ar(b.length, b.width)) + '</b> م²</div><div>التاريخ: <b>' + esc(b.date) + '</b></div>' +
-    (b.rcpt ? '<div>رقم الإيصال: <b>' + esc(b.rcpt) + '</b></div>' : '') +
-    (b.cust ? '<div>اسم العميل: <b>' + esc(b.cust) + '</b></div>' : '') +
-    (b.contact ? '<div>تواصل العميل: <b>' + esc(b.contact) + '</b></div>' : '') +
-    '<div>الحالة: ' + sel(b, 1) + '</div><div>ملاحظات: ' + esc(b.notes) + '</div>' + '</div>';
-  $('scan').focus();
+  showSlab(b);
 };
 
 let sb = '', st = null;
@@ -246,7 +269,7 @@ export const clr = () => {
   $('scan').focus();
 };
 
-// فتح رابط مباشر لبلوك (#CODE)
+// فتح رابط مباشر لبلوك أو طولة (#CODE)
 export const route = () => {
   let h = '';
   try {
@@ -254,5 +277,6 @@ export const route = () => {
   } catch (e) {}
   if (!h) return;
   tab(2);
-  lookup(h);
+  if (state.currentUser) lookup(h);
+  else showPublic(h);
 };
