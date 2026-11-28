@@ -1,13 +1,64 @@
 // بناء وقراءة محتوى الـ QR الخاص بالبلوكات والطولات
 // الملصقات الجديدة تحمل رابطًا مباشرًا يفتح صفحة الطولة/البلوك بحالتها الحالية،
 // فيفضل الـ QR المطبوع صالحًا مهما اتغيّرت البيانات. الملصقات القديمة (نصوص) لسه مدعومة في الماسح.
-const APP_URL = 'https://youssef336.github.io/marble-ims/';
+// الـ QR بيحمل البيانات نفسها كنص عربي (مش رابط): أي كاميرا موبايل تعرضه كنص.
+// السعر (سعر البيع) بيظهر لو موجود. سعر التكلفة مش بيتكتب في الـ QR أبدًا.
+const num = x => (x === undefined || x === null || x === '' ? '' : String(+(+x).toFixed(3)));
+const blkKey = b => b.blk || String(b.code).replace(/-\d+$/, '');
 
-export const qrUrl = code => APP_URL + '#' + encodeURIComponent(code);
+const head = b => {
+  const L = [];
+  L.push('نوع البلوك: ' + b.name + (b.serial ? ' #' + b.serial : ''));
+  if (b.country) L.push('بلد المنشأ: ' + b.country);
+  L.push('رقم البلوك: ' + blkKey(b));
+  if (b.bl && b.bw && b.bh) {
+    L.push('أبعاد البلوك: ' + num(b.bl / 100) + ' × ' + num(b.bw / 100) + ' × ' + num(b.bh / 100) + ' م');
+    L.push('الحجم: ' + num(b.vol || (b.bl * b.bw * b.bh) / 1e6) + ' م³');
+  }
+  return L;
+};
+const priceLine = b => (+b.price > 0 ? ['السعر: ' + num(b.price)] : []);
 
-export const qrData = b => qrUrl(b.code);
+// QR الطولة
+export const qrData = b => {
+  const L = head(b);
+  if (!b.raw) {
+    L.push('رقم الطولة: ' + (b.piece || (/-(\d+)$/.exec(b.code) || [0, 1])[1]) + (b.pieces ? ' من ' + b.pieces : ''));
+    L.push('الكود: ' + b.code);
+    if (b.length && b.width) {
+      L.push('الطول: ' + num(b.length) + ' سم');
+      L.push('العرض: ' + num(b.width) + ' سم');
+      L.push('المساحة: ' + num(b.area || (b.length * b.width) / 1e4) + ' م²');
+    }
+    if (b.finish) L.push('Finish: ' + b.finish);
+  }
+  if (b.date) L.push('التاريخ: ' + b.date);
+  return L.concat(priceLine(b)).join('\n');
+};
 
-export const qrBlock = g => qrUrl(g[0].blk || g[0].code);
+// QR البلوك كله (مع قائمة الطولات)
+export const qrBlock = g => {
+  const b = g[0];
+  const L = head(b);
+  if (b.raw) L.push('الحالة: خام');
+  else {
+    const area = g.reduce((s, x) => s + (+(x.area || (x.length * x.width) / 1e4) || 0), 0);
+    L.push('عدد الطولات: ' + g.length);
+    L.push('إجمالي المساحة: ' + num(area) + ' م²');
+    g.forEach(x => {
+      const pc = x.piece || (/-(\d+)$/.exec(x.code) || [0, 1])[1];
+      L.push('طولة ' + pc + ': ' + num(x.length) + ' × ' + num(x.width) + ' = ' + num(x.area || (x.length * x.width) / 1e4));
+    });
+  }
+  if (b.date) L.push('التاريخ: ' + b.date);
+  let t = L.concat(priceLine(b)).join('\n');
+  if (t.length > 900) {
+    // بلوك فيه طولات كتير: نكتفي بالملخص عشان الـ QR يفضل مقروء
+    const keep = L.filter(l => !/^طولة /.test(l));
+    t = keep.concat(priceLine(b)).join('\n');
+  }
+  return t;
+};
 
 // قراءة الملصقات القديمة بصيغة MB;
 export const parseMB = v => {
@@ -51,6 +102,7 @@ export const parseTxt = v => {
     else if (k === 'العرض') o.w = num(x);
     else if (k === 'المساحة' || k === 'إجمالي المساحة') o.a = num(x);
     else if (k === 'التاريخ') o.d = x;
+    else if (k === 'السعر') o.pr = num(x);
     else if (k === 'ملاحظات' || k === 'عدد الطولات') o.n = x;
   });
   if (ps.length) o.p = ps.join('|');
