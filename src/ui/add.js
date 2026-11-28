@@ -151,7 +151,8 @@ export const addBlock = noPrint => {
   const serial = new Set(state.data.filter(b => b.name === name).map(b => b.blk || b.code.replace(/-\d+$/, ''))).size + 1;
   const stVal = $('bstat').value === '2' ? 'reserved' : $('bstat').value === '1' ? 'sold' : 'available';
   const cust = $('cust').value.trim(), rcpt = $('rcpt').value.trim(), contact = $('contact').value.trim();
-  const common = { blk: base, serial, name, country, bl, bw, bh, vol: vol(bl, bw, bh), date: $('date').value, bnotes: $('bnotes').value.trim(), status: stVal, sold: stVal === 'sold', cust, rcpt, contact };
+  const price = +$('bprice').value || 0, cost = +$('bcost').value || 0;
+  const common = { price, cost, blk: base, serial, name, country, bl, bw, bh, vol: vol(bl, bw, bh), date: $('date').value, bnotes: $('bnotes').value.trim(), status: stVal, sold: stVal === 'sold', cust, rcpt, contact };
   let list;
   if (MODE === 'raw') {
     list = [Object.assign({ code: base, piece: 1, pieces: 0, raw: true, length: 0, width: 0, area: 0, notes: '' }, common)];
@@ -186,7 +187,7 @@ export const addBlock = noPrint => {
   $('cnt').value = 1;
   $('lens').innerHTML = '';
   buildLens();
-  ['cust', 'rcpt', 'contact'].forEach(k => ($(k).value = ''));
+  ['cust', 'rcpt', 'contact', 'bprice', 'bcost'].forEach(k => ($(k).value = ''));
   $('bstat').value = '0';
   saleOpen = false;
   toggleSale();
