@@ -127,7 +127,7 @@ const showQR = v => {
   const row = (k, x) => '<div>' + k + ': <b>' + esc(x) + '</b></div>';
   const xr = () =>
     (o.c ? row('بلد المنشأ', o.c) : '') + (o.bd ? row('أبعاد البلوك', o.bd) : '') +
-    (o.v ? row('الحجم م³', o.v) : '') + (o.st ? row('الحالة', o.st) : '') + (o.f ? row('Finish', o.f) : '');
+    (o.v ? row('الحجم م³', o.v) : '') + (o.st ? row('الحالة', o.st) : '') + (o.f ? row('Finish', o.f) : '') + (o.pr ? row('السعر', o.pr) : '');
   let h = '<div class="msg ok">البيانات دي مقروءة من ملصق قديم — الحالة الحالية تظهر بالبحث بالكود</div><div class="info" style="margin-top:10px">';
   if (o.p) {
     h +=
