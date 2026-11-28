@@ -91,7 +91,9 @@ export const edit = i => {
   $('ef').value = b.finish || '';
   $('eo').value = b.notes || '';
   $('ePriceWrap').classList.toggle('hide', !hasPerm('editPrice'));
+  $('eCostWrap').classList.toggle('hide', !hasPerm('editPrice'));
   $('ePrice').value = b.price || '';
+  $('eCost').value = b.cost || '';
   $('em').textContent = '';
   $('ed').style.display = 'flex';
 };
@@ -134,9 +136,12 @@ export const saveEdit = () => {
   if (!b.raw)
     Object.assign(b, { length: l, width: w, area: ar(l, w) || 0, finish: $('ef').value.trim(), notes: $('eo').value });
   if (hasPerm('editPrice')) {
-    const pv = +$('ePrice').value || 0;
+    const pv = +$('ePrice').value || 0, cv = +$('eCost').value || 0;
     state.data.forEach(x => {
-      if (blkOf(x) === bk) x.price = pv;
+      if (blkOf(x) === bk) {
+        x.price = pv;
+        x.cost = cv;
+      }
     });
   }
   saveBlocks();
