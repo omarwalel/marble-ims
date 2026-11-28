@@ -27,13 +27,13 @@ export const STATUS_KEYS = ['available', 'reserved', 'sold'];
 
 // إعدادات Firebase (Realtime Database) — مفتاح الويب ليس سرًا، حمايته بقواعد القاعدة
 export const FIREBASE_CONFIG = {
-  apiKey: 'AIzaSyARRk_BFtLOB8hdPjFIWQzkpsIGo0PmiFE',
-  authDomain: 'marble-ims.firebaseapp.com',
-  databaseURL: 'https://marble-ims-default-rtdb.europe-west1.firebasedatabase.app',
-  projectId: 'marble-ims',
-  storageBucket: 'marble-ims.firebasestorage.app',
-  messagingSenderId: '217942868250',
-  appId: '1:217942868250:web:f4e8a3590c4e3ffd722ca3',
+  apiKey: 'AIzaSyD634U8nRQwGao5azZPBH2LuxWM_Q-XTnY',
+  authDomain: 'marble-ims-omar.firebaseapp.com',
+  databaseURL: 'https://marble-ims-omar-default-rtdb.europe-west1.firebasedatabase.app',
+  projectId: 'marble-ims-omar',
+  storageBucket: 'marble-ims-omar.firebasestorage.app',
+  messagingSenderId: '754873569934',
+  appId: '1:754873569934:web:2c74e3b22374f0c5fd6fdf',
 };
 
 export const AR = {
