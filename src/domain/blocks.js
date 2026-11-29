@@ -66,6 +66,7 @@ const stBdg = b => {
 
 export const bdg = g => {
   if (g[0].raw) return stBdg(g[0]);
+  if (g.length === 1) return stBdg(g[0]);
   const s = countSt(g, 'sold'), r = countSt(g, 'reserved');
   if (s === g.length) return '<span class="bdg r">مباع كله</span>';
   if (!s && !r) return '<span class="bdg g">متاح — ' + g.length + ' طولة</span>';
