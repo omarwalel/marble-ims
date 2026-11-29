@@ -86,6 +86,8 @@ export const afterLogin = () => {
   $('t4').style.display = hasPerm('manageUsers') ? '' : 'none';
   if ($('t5')) $('t5').style.display = hasPerm('viewLog') ? '' : 'none';
   if ($('priceWrap')) $('priceWrap').classList.toggle('hide', !hasPerm('addPrice'));
+  // إعادة بناء خانات الطولات عشان حقول السعر تظهر/تختفي حسب الصلاحية
+  if (typeof window.buildLens === 'function') window.buildLens();
   tab(hasPerm('addBlock') ? 1 : 2);
 };
 
@@ -105,4 +107,5 @@ export const afterLogout = notice => {
     showLogin();
   }
   msg('m1', '');
+  if (typeof window.buildLens === 'function') window.buildLens();
 };
