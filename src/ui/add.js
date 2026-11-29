@@ -10,7 +10,9 @@ import { render } from './records.js';
 let bnoAuto = true;
 let lastAuto = '';
 let MODE = 'fact';
-let saleOpen = false;
+// بيانات العميل: مفتوحة ولا مقفولة. بتتفتح لوحدها لما الحالة تبقى محجوز أو مباع،
+// والزرار بيقفلها ويفتحها تاني.
+let custOpen = false;
 
 export const dupNote = () => {
   const bi = $('bno');
@@ -78,15 +80,40 @@ export const setMode = m => {
   $('factBox').classList.toggle('hide', m !== 'fact');
 };
 
-export const toggleSale = () => {
-  const sold = $('bstat').value === '1';
-  $('saleBox').classList.toggle('hide', !(sold || saleOpen));
-  $('saleToggle').classList.toggle('hide', sold || saleOpen);
+const applyCust = () => {
+  $('saleBox').classList.toggle('hide', !custOpen);
+  $('saleToggle').classList.remove('hide');
+  const b = $('saleToggle').querySelector('button');
+  if (b) b.textContent = custOpen ? 'إخفاء بيانات العميل' : 'إضافة بيانات عميل';
 };
 
-export const openSaleBox = () => {
-  saleOpen = true;
-  toggleSale();
+// بيتنادى عند تغيير الحالة: محجوز أو مباع = بيانات العميل مفتوحة
+export const toggleSale = () => {
+  const v = $('bstat').value;
+  custOpen = v === '1' || v === '2';
+  applyCust();
+};
+
+// سعر البلوك فوق بيملا أسعار الطولات اللي لسه ماتلمستش
+export const syncPrices = () => {
+  [['bprice', '.pr'], ['bcost', '.cs']].forEach(([bid, cls]) => {
+    const bv = $(bid).value;
+    document.querySelectorAll('.pc').forEach(p => {
+      const e = p.querySelector(cls);
+      if (e && e.dataset.auto === '1') e.value = bv;
+    });
+  });
+};
+
+// لما الطولة يتكتب لها سعر بنفسها، بتبطل تاخد سعر البلوك
+export const notePiecePrice = el => {
+  el.dataset.auto = '';
+};
+
+// زرار «إضافة بيانات عميل»: يفتح ويقفل
+export const toggleCust = () => {
+  custOpen = !custOpen;
+  applyCust();
 };
 
 export const updCodes = () => {
@@ -98,7 +125,13 @@ export const buildLens = () => {
   const n = Math.max(1, Math.min(200, +$('cnt').value || 1)), c = $('lens');
   const old = [...c.querySelectorAll('.pc')].map(p => {
     const a = p.querySelector('.ln'), b = p.querySelector('.wd'), f = p.querySelector('.fn');
-    return { l: a.value, w: b.value, f: f.value, n: p.querySelector('.nt').value, al: a.dataset.auto, aw: b.dataset.auto, af: f.dataset.auto };
+    const pr = p.querySelector('.pr'), cs = p.querySelector('.cs');
+    return {
+      l: a.value, w: b.value, f: f.value, n: p.querySelector('.nt').value,
+      p: pr ? pr.value : '', c: cs ? cs.value : '',
+      al: a.dataset.auto, aw: b.dataset.auto, af: f.dataset.auto,
+      ap: pr ? pr.dataset.auto : '', ac: cs ? cs.dataset.auto : '',
+    };
   });
   c.innerHTML = '';
   const au = (i, k) => i > 0 && (!old[i] || old[i]['a' + k] === '1');
@@ -107,6 +140,12 @@ export const buildLens = () => {
   const inp = (cls, lab, i, k) =>
     '<div><label>' + lab + '</label><input type="number" step="any" inputmode="decimal" class="' + cls + '"' +
     at(i, k) + ' oninput="calcArea(this)" value="' + val(i, k) + '"></div>';
+  // السعر والتكلفة لكل طولة على حدة (بالجنيه)، والافتراضي بييجي من سعر البلوك
+  const auM = (i, k) => (i > 0 ? au(i, k) : !old[0] || old[0]['a' + k] === '1');
+  const money = (cls, lab, i, k) =>
+    '<div><label>' + lab + '</label><div style="position:relative"><input type="number" step="any" min="0" inputmode="decimal" class="' +
+    cls + '"' + (auM(i, k) ? ' data-auto="1"' : '') + ' oninput="notePiecePrice(this)" value="' + val(i, k) +
+    '"><span class="curu">جنيه</span></div></div>';
   for (let i = 0; i < n; i++)
     c.insertAdjacentHTML(
       'beforeend',
@@ -115,7 +154,8 @@ export const buildLens = () => {
         inp('ln', 'الطول (سم)', i, 'l') + inp('wd', 'العرض (سم)', i, 'w') +
         '<div><label>المساحة (م²) — تلقائي</label><input class="ar" readonly value="' + ar(val(i, 'l'), val(i, 'w')) + '"></div>' +
         '<div><label>Finish</label><input class="fn"' + at(i, 'f') + ' oninput="calcArea(this)" value="' + esc(val(i, 'f')) + '"></div>' +
-        '<div style="grid-column:span 2"><label>ملاحظات هذه الطولة (اختياري)</label><input class="nt" value="' + esc(old[i] ? old[i].n : '') + '"></div></div></div>'
+        money('pr', 'السعر', i, 'p') + money('cs', 'سعر التكلفة', i, 'c') +
+        '<div style="grid-column:1/-1"><label>ملاحظات هذه الطولة (اختياري)</label><input class="nt" value="' + esc(old[i] ? old[i].n : '') + '"></div></div></div>'
     );
   updCodes();
 };
@@ -162,13 +202,18 @@ export const addBlock = noPrint => {
       w: +p.querySelector('.wd').value || 0,
       n: p.querySelector('.nt').value,
       f: p.querySelector('.fn').value.trim(),
+      pr: +p.querySelector('.pr').value || price,
+      cs: +p.querySelector('.cs').value || cost,
     }));
     if (!ps.length || ps.some(p => !p.l || !p.w)) {
       msg('m1', 'اكتب طول وعرض كل طولة', 'er');
       return;
     }
     list = ps.map((p, i) =>
-      Object.assign({ code: base + '-' + (i + 1), piece: i + 1, pieces: ps.length, length: p.l, width: p.w, area: ar(p.l, p.w) || 0, finish: p.f, notes: p.n }, common)
+      Object.assign({}, common, {
+        code: base + '-' + (i + 1), piece: i + 1, pieces: ps.length, length: p.l, width: p.w,
+        area: ar(p.l, p.w) || 0, finish: p.f, notes: p.n, price: p.pr, cost: p.cs,
+      })
     );
   }
   list.forEach(b => setStatus(b, stVal));
@@ -189,7 +234,6 @@ export const addBlock = noPrint => {
   buildLens();
   ['cust', 'rcpt', 'contact', 'bprice', 'bcost'].forEach(k => ($(k).value = ''));
   $('bstat').value = '0';
-  saleOpen = false;
   toggleSale();
   if (!noPrint) printLabels(list, true);
 };
