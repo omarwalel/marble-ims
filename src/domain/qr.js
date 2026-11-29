@@ -1,8 +1,10 @@
 // بناء وقراءة محتوى الـ QR الخاص بالبلوكات والطولات
-// الملصقات الجديدة تحمل رابطًا مباشرًا يفتح صفحة الطولة/البلوك بحالتها الحالية،
-// فيفضل الـ QR المطبوع صالحًا مهما اتغيّرت البيانات. الملصقات القديمة (نصوص) لسه مدعومة في الماسح.
-// الـ QR بيحمل البيانات نفسها كنص عربي (مش رابط): أي كاميرا موبايل تعرضه كنص.
+// الـ QR بيحمل البيانات نفسها كنص عربي (مش رابط): أي كاميرا موبايل تعرضه كنص،
+// وفيه حالة البيع وقت الطباعة (متاح / محجوز / مباع). الحالة الحالية بعد أي تغيير
+// بتظهر لحظيًا على صفحة العميل (#الكود) لأن النص المطبوع مش بيتحدث لوحده.
 // السعر (سعر البيع) بيظهر لو موجود. سعر التكلفة مش بيتكتب في الـ QR أبدًا.
+import { statusLabel, blkStatus } from './blocks.js';
+
 const num = x => (x === undefined || x === null || x === '' ? '' : String(+(+x).toFixed(3)));
 const blkKey = b => b.blk || String(b.code).replace(/-\d+$/, '');
 
@@ -31,6 +33,7 @@ export const qrData = b => {
     }
     if (b.finish) L.push('Finish: ' + b.finish);
   }
+  L.push('الحالة: ' + statusLabel(b));
   if (b.date) L.push('التاريخ: ' + b.date);
   return L.concat(priceLine(b)).join('\n');
 };
@@ -39,8 +42,10 @@ export const qrData = b => {
 export const qrBlock = g => {
   const b = g[0];
   const L = ['كود البلوك: ' + blkKey(b)].concat(head(b));
-  if (b.raw) L.push('الحالة: خام');
-  else {
+  if (b.raw) {
+    L.push('الحالة: خام');
+    L.push('حالة البيع: ' + statusLabel(b));
+  } else {
     const area = g.reduce((s, x) => s + (+(x.area || (x.length * x.width) / 1e4) || 0), 0);
     L.push('عدد الطولات: ' + g.length);
     L.push('إجمالي المساحة: ' + num(area) + ' م²');
@@ -48,6 +53,7 @@ export const qrBlock = g => {
       const pc = x.piece || (/-(\d+)$/.exec(x.code) || [0, 1])[1];
       L.push('طولة ' + pc + ' (' + x.code + '): ' + num(x.length) + ' × ' + num(x.width) + ' = ' + num(x.area || (x.length * x.width) / 1e4));
     });
+    L.push('حالة البيع: ' + blkStatus(g));
   }
   if (b.date) L.push('التاريخ: ' + b.date);
   let t = L.concat(priceLine(b)).join('\n');
