@@ -1,0 +1,37 @@
+Copyright (c) 2026 omarwalel (https://github.com/omarwalel)
+All rights reserved.
+
+PROPRIETARY SOFTWARE LICENCE
+
+This software and its source code ("the Software") are the exclusive property of
+the copyright holder named above.
+
+1. No licence is granted by default. You may not copy, modify, merge, publish,
+   distribute, sublicense, sell, rent, host for third parties, or create
+   derivative works from the Software without the prior written permission of
+   the copyright holder.
+
+2. A customer who buys the Software receives a non-exclusive, non-transferable
+   licence to deploy and use it for the internal operations of a single
+   business, on infrastructure that customer controls. That licence does not
+   include the right to resell, redistribute, sublicense or publish the source
+   code, in whole or in part, or to offer the Software as a hosted service to
+   third parties.
+
+3. Any copy, deployment or derivative work made under a granted licence must
+   keep this notice and the copyright line above.
+
+4. Third-party components (for example the Firebase SDK, qrcode-generator,
+   SheetJS and html5-qrcode, loaded from public CDNs at runtime) remain under
+   their own licences and are not covered by this notice.
+
+5. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+   WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+   IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+6. Written permission, a commercial licence or an assignment of rights must be
+   obtained from the copyright holder before any use not expressly allowed
+   here. Contact: https://github.com/omarwalel
