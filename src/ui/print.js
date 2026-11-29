@@ -17,23 +17,32 @@ export const qrSVG = t => {
   }
 };
 
+const row = (k, v) => '<div>' + k + ': <b>' + v + '</b></div>';
+const mfg = b => (b.raw ? 'خام' : 'مصنع');
+
+// ملصق الطولة: اسم البلوك، رقم الطولة من كام، كودها، الـ Finish، المنشأ، حالة التصنيع (من غير أي سعر أو تكلفة)
 export const labelHTML = b => {
   if (b.raw) return blockLabelHTML([b]);
   return (
-    '<div class="lbl"><b>' + esc(b.name) + (b.serial ? ' #' + b.serial : '') + '</b> | بلوك: <b dir="ltr">' +
-    esc(blkOf(b)) + '</b><div class="qrw">' + qrSVG(qrData(b)) + '</div><div class="cd">' + esc(b.code) +
-    '</div><div>طولة رقم: <b>' + pcOf(b) + '</b>' + (b.pieces ? ' من ' + b.pieces : '') + '</div>' +
-    (b.finish ? '<div>Finish: <b>' + esc(b.finish) + '</b></div>' : '') + '</div>'
+    '<div class="lbl"><b>' + esc(b.name) + (b.serial ? ' #' + b.serial : '') + '</b><div class="qrw">' + qrSVG(qrData(b)) +
+    '</div><div class="cd">' + esc(b.code) + '</div>' +
+    row('رقم الطولة', pcOf(b) + (b.pieces ? ' من ' + b.pieces : '')) +
+    row('كود البلوك', '<span dir="ltr">' + esc(blkOf(b)) + '</span>') +
+    (b.finish ? row('Finish', esc(b.finish)) : '') +
+    (b.country ? row('المنشأ', esc(b.country)) : '') +
+    row('التصنيع', mfg(b)) + '</div>'
   );
 };
 
+// ملصق البلوك: اسم البلوك، كوده، المنشأ، حالة التصنيع، وعدد الطولات
 export const blockLabelHTML = g => {
   const b = g[0];
   return (
-    '<div class="lbl"><b>' + esc(b.name) + (b.serial ? ' #' + b.serial : '') + '</b>' +
-    (b.country ? ' | ' + esc(b.country) : '') + '<div class="qrw">' + qrSVG(qrBlock(g)) + '</div><div class="cd">' +
-    esc(blkOf(b)) + '</div>' +
-    (b.raw ? '<div><b>خام</b></div>' : '<div>عدد الطولات: <b>' + g.length + '</b></div>') + '</div>'
+    '<div class="lbl"><b>' + esc(b.name) + (b.serial ? ' #' + b.serial : '') + '</b><div class="qrw">' + qrSVG(qrBlock(g)) +
+    '</div><div class="cd">' + esc(blkOf(b)) + '</div>' +
+    (b.country ? row('المنشأ', esc(b.country)) : '') +
+    row('التصنيع', mfg(b)) +
+    (b.raw ? '' : row('عدد الطولات', g.length)) + '</div>'
   );
 };
 
