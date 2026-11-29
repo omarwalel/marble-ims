@@ -8,12 +8,16 @@ export const esc = s =>
 const msgTimers = {};
 export const msg = (id, t, c) => {
   const el = $(id);
-  el.innerHTML = '<div class="msg ' + (c || 'ok') + '">' + t + '</div>';
   if (msgTimers[id]) {
     clearTimeout(msgTimers[id]);
     msgTimers[id] = null;
   }
-  if (t && c !== 'er') {
+  if (!t) {
+    el.innerHTML = '';
+    return;
+  }
+  el.innerHTML = '<div class="msg ' + (c || 'ok') + '">' + t + '</div>';
+  if (c !== 'er') {
     const box = el.firstChild;
     msgTimers[id] = setTimeout(() => {
       msgTimers[id] = null;
