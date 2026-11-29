@@ -1,7 +1,7 @@
 // ملصقات الباركود والطباعة (تعتمد على مكتبة qrcode العالمية)
 import { state } from '../core/store.js';
 import { $, esc } from '../core/utils.js';
-import { blkOf, pcOf } from '../domain/blocks.js';
+import { blkOf, pcOf, statusLabel, blkStatus } from '../domain/blocks.js';
 import { qrData, qrBlock } from '../domain/qr.js';
 
 export const qrSVG = t => {
@@ -25,7 +25,7 @@ const sizeRow = b =>
 const totalAreaRow = g =>
   row('إجمالي المساحة', num(g.reduce((s, x) => s + (+(x.area || (x.length * x.width) / 1e4) || 0), 0)) + ' م²');
 
-// ملصق الطولة: اسم البلوك، رقم الطولة من كام، كودها، الـ Finish، المنشأ، حالة التصنيع (من غير أي سعر أو تكلفة)
+// ملصق الطولة: اسم البلوك، رقم الطولة من كام، كودها، الـ Finish، المنشأ، حالة البيع وحالة التصنيع (من غير أي سعر أو تكلفة)
 export const labelHTML = b => {
   if (b.raw) return blockLabelHTML([b]);
   return (
@@ -35,17 +35,19 @@ export const labelHTML = b => {
     sizeRow(b) +
     (b.finish ? row('Finish', esc(b.finish)) : '') +
     (b.country ? row('المنشأ', esc(b.country)) : '') +
+    row('الحالة', esc(statusLabel(b))) +
     row('التصنيع', mfg(b)) + '</div>'
   );
 };
 
-// ملصق البلوك: اسم البلوك، كوده، المنشأ، حالة التصنيع، وعدد الطولات
+// ملصق البلوك: اسم البلوك، كوده، المنشأ، حالة البيع، حالة التصنيع، وعدد الطولات
 export const blockLabelHTML = g => {
   const b = g[0];
   return (
     '<div class="lbl"><b>' + esc(b.name) + (b.serial ? ' #' + b.serial : '') + '</b><div class="qrw">' + qrSVG(qrBlock(g)) +
     '</div><div class="cd">' + esc(blkOf(b)) + '</div>' +
     (b.country ? row('المنشأ', esc(b.country)) : '') +
+    row('الحالة', esc(blkStatus(g))) +
     row('التصنيع', mfg(b)) +
     (b.raw ? sizeRow(b) : row('عدد الطولات', g.length) + totalAreaRow(g)) + '</div>'
   );
