@@ -21,10 +21,9 @@ const priceLine = b => (+b.price > 0 ? ['السعر: ' + num(b.price) + ' جني
 
 // QR الطولة
 export const qrData = b => {
-  const L = head(b);
+  const L = ['الكود: ' + b.code].concat(head(b));
   if (!b.raw) {
     L.push('رقم الطولة: ' + (b.piece || (/-(\d+)$/.exec(b.code) || [0, 1])[1]) + (b.pieces ? ' من ' + b.pieces : ''));
-    L.push('الكود: ' + b.code);
     if (b.length && b.width) {
       L.push('الطول: ' + num(b.length) + ' سم');
       L.push('العرض: ' + num(b.width) + ' سم');
@@ -39,7 +38,7 @@ export const qrData = b => {
 // QR البلوك كله (مع قائمة الطولات)
 export const qrBlock = g => {
   const b = g[0];
-  const L = head(b);
+  const L = ['كود البلوك: ' + blkKey(b)].concat(head(b));
   if (b.raw) L.push('الحالة: خام');
   else {
     const area = g.reduce((s, x) => s + (+(x.area || (x.length * x.width) / 1e4) || 0), 0);
@@ -47,7 +46,7 @@ export const qrBlock = g => {
     L.push('إجمالي المساحة: ' + num(area) + ' م²');
     g.forEach(x => {
       const pc = x.piece || (/-(\d+)$/.exec(x.code) || [0, 1])[1];
-      L.push('طولة ' + pc + ': ' + num(x.length) + ' × ' + num(x.width) + ' = ' + num(x.area || (x.length * x.width) / 1e4));
+      L.push('طولة ' + pc + ' (' + x.code + '): ' + num(x.length) + ' × ' + num(x.width) + ' = ' + num(x.area || (x.length * x.width) / 1e4));
     });
   }
   if (b.date) L.push('التاريخ: ' + b.date);
@@ -81,7 +80,7 @@ export const parseTxt = v => {
     if (i < 1) return;
     const k = l.slice(0, i).trim(), x = l.slice(i + 1).trim();
     let m;
-    if ((m = /^طولة\s*(\S+)$/.exec(k))) {
+    if ((m = /^طولة\s*(\S+)(?:\s*\([^)]*\))?$/.exec(k))) {
       const q = /^([\d.]+)\s*[×x]\s*([\d.]+)\s*=\s*([\d.]+)/.exec(x);
       if (q) ps.push(m[1] + ':' + q[1] + 'x' + q[2] + '=' + q[3]);
       return;
