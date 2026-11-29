@@ -33,7 +33,6 @@ export const labelHTML = b => {
     '</div><div class="cd">' + esc(b.code) + '</div>' +
     row('رقم الطولة', pcOf(b) + (b.pieces ? ' من ' + b.pieces : '')) +
     sizeRow(b) +
-    row('كود البلوك', '<span dir="ltr">' + esc(blkOf(b)) + '</span>') +
     (b.finish ? row('Finish', esc(b.finish)) : '') +
     (b.country ? row('المنشأ', esc(b.country)) : '') +
     row('التصنيع', mfg(b)) + '</div>'
