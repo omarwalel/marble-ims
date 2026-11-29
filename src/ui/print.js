@@ -19,6 +19,11 @@ export const qrSVG = t => {
 
 const row = (k, v) => '<div>' + k + ': <b>' + v + '</b></div>';
 const mfg = b => (b.raw ? 'خام' : 'مصنع');
+const num = x => (x === undefined || x === null || x === '' ? '' : String(+(+x).toFixed(3)));
+const sizeRow = b =>
+  b.length && b.width ? row('المقاس', '<span dir="ltr">' + num(b.length) + ' × ' + num(b.width) + '</span> سم') : '';
+const totalAreaRow = g =>
+  row('إجمالي المساحة', num(g.reduce((s, x) => s + (+(x.area || (x.length * x.width) / 1e4) || 0), 0)) + ' م²');
 
 // ملصق الطولة: اسم البلوك، رقم الطولة من كام، كودها، الـ Finish، المنشأ، حالة التصنيع (من غير أي سعر أو تكلفة)
 export const labelHTML = b => {
@@ -27,6 +32,7 @@ export const labelHTML = b => {
     '<div class="lbl"><b>' + esc(b.name) + (b.serial ? ' #' + b.serial : '') + '</b><div class="qrw">' + qrSVG(qrData(b)) +
     '</div><div class="cd">' + esc(b.code) + '</div>' +
     row('رقم الطولة', pcOf(b) + (b.pieces ? ' من ' + b.pieces : '')) +
+    sizeRow(b) +
     row('كود البلوك', '<span dir="ltr">' + esc(blkOf(b)) + '</span>') +
     (b.finish ? row('Finish', esc(b.finish)) : '') +
     (b.country ? row('المنشأ', esc(b.country)) : '') +
@@ -42,7 +48,7 @@ export const blockLabelHTML = g => {
     '</div><div class="cd">' + esc(blkOf(b)) + '</div>' +
     (b.country ? row('المنشأ', esc(b.country)) : '') +
     row('التصنيع', mfg(b)) +
-    (b.raw ? '' : row('عدد الطولات', g.length)) + '</div>'
+    (b.raw ? sizeRow(b) : row('عدد الطولات', g.length) + totalAreaRow(g)) + '</div>'
   );
 };
 
