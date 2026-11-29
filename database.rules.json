@@ -1,0 +1,28 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "public": {
+      ".read": true,
+      ".write": "auth != null && root.child('users/'+auth.uid).exists() && root.child('users/'+auth.uid+'/active').val() !== false"
+    },
+    "blocks": {
+      ".read": "auth != null && root.child('users/'+auth.uid).exists() && root.child('users/'+auth.uid+'/active').val() !== false",
+      ".write": "auth != null && root.child('users/'+auth.uid).exists() && root.child('users/'+auth.uid+'/active').val() !== false"
+    },
+    "log": {
+      ".read": "auth != null && root.child('users/'+auth.uid).exists() && root.child('users/'+auth.uid+'/active').val() !== false",
+      ".write": "auth != null && root.child('users/'+auth.uid).exists() && root.child('users/'+auth.uid+'/active').val() !== false"
+    },
+    "users": {
+      ".read": "auth != null && root.child('users/'+auth.uid+'/role').val() === 'admin'",
+      ".write": "auth != null && root.child('users/'+auth.uid+'/role').val() === 'admin'",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "mustChangePw": {
+          ".write": "auth != null && auth.uid === $uid"
+        }
+      }
+    }
+  }
+}
