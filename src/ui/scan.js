@@ -7,6 +7,16 @@ import { parseMB, parseTxt } from '../domain/qr.js';
 import { sel, statusBtns } from './common.js';
 import { tab } from './tabs.js';
 
+// الأسعار: تظهر بس للي عنده صلاحية عرض الأسعار (مدير/مسؤول أسعار)
+const money = n => (n === undefined || n === null || n === '' ? '-' : (+n).toLocaleString('en-US'));
+const priceRows = (o, showCost) =>
+  hasPerm('viewPrice')
+    ? '<div>السعر: <b>' + money(o.price) + '</b></div>' +
+      (showCost && o.cost !== undefined && o.cost !== null && o.cost !== ''
+        ? '<div>سعر التكلفة: <b>' + money(o.cost) + '</b></div>'
+        : '')
+    : '';
+
 export const showBlock = g0 => {
   const b = g0[0];
   const g = g0.slice().sort((x, y) => pcOf(x) - pcOf(y));
@@ -29,14 +39,18 @@ export const showBlock = g0 => {
     '<div>التصنيع: <b>' + (b.raw ? 'خام' : 'مصنع') + '</b></div><div>الحالة: ' + bdg(g) + '</div>';
   if (!b.raw)
     h += '<div>عدد الطولات: <b>' + g.length + '</b></div><div>إجمالي المساحة: <b>' + totArea(g) + '</b> م²</div>';
-  h += '<div>التاريخ: <b>' + esc(b.date) + '</b></div>' + saleInfo +
+  h += '<div>التاريخ: <b>' + esc(b.date) + '</b></div>' + priceRows(b, true) + saleInfo +
     (b.bnotes ? '<div>ملاحظات البلوك: <b>' + esc(b.bnotes) + '</b></div>' : '') + '</div>';
   if (!b.raw)
     h +=
-      '<div class="scroll"><table style="margin-top:10px"><tr><th>رقم الطولة</th><th>كود الطولة</th><th>الطول</th><th>العرض</th><th>المساحة م²</th><th>Finish</th><th>ملاحظات</th><th>رقم الإيصال</th><th>اسم العميل</th><th>تواصل العميل</th><th>الحالة</th></tr>' +
+      '<div class="scroll"><table style="margin-top:10px"><tr><th>رقم الطولة</th><th>كود الطولة</th><th>الطول</th><th>العرض</th><th>المساحة م²</th><th>Finish</th>' +
+      (hasPerm('viewPrice') ? '<th>السعر</th><th>التكلفة</th>' : '') +
+      '<th>ملاحظات</th><th>رقم الإيصال</th><th>اسم العميل</th><th>تواصل العميل</th><th>الحالة</th></tr>' +
       g.map(x =>
         '<tr><td>' + pcOf(x) + '</td><td>' + esc(x.code) + '</td><td>' + x.length + '</td><td>' + x.width + '</td><td>' +
-        (x.area ?? ar(x.length, x.width)) + '</td><td>' + esc(x.finish || '') + '</td><td>' + esc(x.notes) + '</td><td>' +
+        (x.area ?? ar(x.length, x.width)) + '</td><td>' + esc(x.finish || '') + '</td>' +
+        (hasPerm('viewPrice') ? '<td>' + money(x.price) + '</td><td>' + money(x.cost) + '</td>' : '') +
+        '<td>' + esc(x.notes) + '</td><td>' +
         esc(x.rcpt || '') + '</td><td>' + esc(x.cust || '') + '</td><td>' + esc(x.contact || '') + '</td><td>' + sel(x) + '</td></tr>'
       ).join('') + '</table></div>';
   else h += '<div style="margin-top:10px">' + statusBtns(b, 1) + '</div>';
@@ -56,7 +70,7 @@ const showSlab = b => {
     (b.country ? '<div>بلد المنشأ: <b>' + esc(b.country) + '</b></div>' : '') +
     (b.finish ? '<div>الFinish: <b>' + esc(b.finish) + '</b></div>' : '') +
     '<div>الطول: <b>' + b.length + '</b> سم</div><div>العرض: <b>' + b.width + '</b> سم</div><div>المساحة: <b>' +
-    (b.area ?? ar(b.length, b.width)) + '</b> م²</div><div>التاريخ: <b>' + esc(b.date) + '</b></div>' +
+    (b.area ?? ar(b.length, b.width)) + '</b> م²</div><div>التاريخ: <b>' + esc(b.date) + '</b></div>' + priceRows(b, true) +
     (b.rcpt ? '<div>رقم الإيصال: <b>' + esc(b.rcpt) + '</b></div>' : '') +
     (b.cust ? '<div>اسم العميل: <b>' + esc(b.cust) + '</b></div>' : '') +
     (b.contact ? '<div>تواصل العميل: <b>' + esc(b.contact) + '</b></div>' : '') +
@@ -128,7 +142,7 @@ const showQR = v => {
   const xr = () =>
     (o.c ? row('بلد المنشأ', o.c) : '') + (o.bd ? row('أبعاد البلوك', o.bd) : '') +
     (o.v ? row('الحجم م³', o.v) : '') + (o.st ? row('الحالة', o.st) : '') + (o.f ? row('Finish', o.f) : '') + (o.pr ? row('السعر', o.pr) : '');
-  let h = '<div class="msg ok">البيانات دي مقروءة من ملصق قديم — الحالة الحالية تظهر بالبحث بالكود</div><div class="info" style="margin-top:10px">';
+  let h = '<div class="msg ok">البيانات دي مقروءة من الباركود — الحالة الحالية تظهر بالبحث بالكود</div><div class="info" style="margin-top:10px">';
   if (o.p) {
     h +=
       row('نوع البلوك', o.name) + row('رقم البلوك', o.blk) + xr() + row('عدد الطولات', o.n) +
