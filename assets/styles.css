@@ -53,7 +53,7 @@ input:focus,textarea:focus,select:focus{outline:0;border-color:var(--acb);box-sh
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 
 /* الرسائل */
-.msg{padding:10px 14px;border-radius:10px;margin-top:10px;font-size:14px;font-weight:600}
+.msg{padding:10px 14px;border-radius:10px;margin-top:10px;font-size:14px;font-weight:600;transition:opacity .4s}
 .msg.ok{background:rgba(21,128,61,.12);color:var(--ok);border:1px solid var(--ok)}
 .msg.er{background:rgba(220,38,38,.1);color:var(--er);border:1px solid var(--er)}
 
