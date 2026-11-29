@@ -7,8 +7,8 @@ import { exportX, importX, bkNote } from './services/excel.js';
 import { tab } from './ui/tabs.js';
 import { doLogin, logout, doChangePw, showLogin, hideLogin, afterLogin, afterLogout } from './ui/login.js';
 import {
-  dupNote, updateTop, calcVol, calcArea, setMode, toggleSale, openSaleBox,
-  buildLens, addBlock, initAddForm, noteManualCode,
+  dupNote, updateTop, calcVol, calcArea, setMode, toggleSale, toggleCust,
+  buildLens, addBlock, initAddForm, noteManualCode, syncPrices, notePiecePrice,
 } from './ui/add.js';
 import { lookup, scanKey, scanImg, startCam, stopCam, clr, route } from './ui/scan.js';
 import { render, edit, saveEdit, del, doDel, saveSale, setFilter } from './ui/records.js';
@@ -21,7 +21,7 @@ import { printLabels, printBlock, printAll, doPrint } from './ui/print.js';
 // الدوال التي تستدعيها الأزرار المكتوبة داخل HTML (onclick) تُنشر على window
 Object.assign(window, {
   tab, doLogin, logout, doChangePw, showLogin, hideLogin,
-  dupNote, updateTop, calcVol, calcArea, setMode, toggleSale, openSaleBox, buildLens, addBlock, noteManualCode,
+  dupNote, updateTop, calcVol, calcArea, setMode, toggleSale, toggleCust, buildLens, addBlock, noteManualCode, syncPrices, notePiecePrice,
   lookup, scanKey, scanImg, startCam, stopCam, clr,
   render, edit, saveEdit, del, doDel, saveSale, setStatusOf, setFilter,
   renderUsers, newUser, editUser, saveUser, toggleUserActive, delUser, buildPerms, applyRolePreset,
