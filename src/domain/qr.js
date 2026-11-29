@@ -6,11 +6,11 @@
 const num = x => (x === undefined || x === null || x === '' ? '' : String(+(+x).toFixed(3)));
 const blkKey = b => b.blk || String(b.code).replace(/-\d+$/, '');
 
-const head = (b, dims = true) => {
+const head = (b, dims = true, withBlk = true) => {
   const L = [];
   L.push('نوع البلوك: ' + b.name + (b.serial ? ' #' + b.serial : ''));
   if (b.country) L.push('بلد المنشأ: ' + b.country);
-  L.push('رقم البلوك: ' + blkKey(b));
+  if (withBlk) L.push('رقم البلوك: ' + blkKey(b));
   if (dims && b.bl && b.bw && b.bh) {
     L.push('أبعاد البلوك: ' + num(b.bl / 100) + ' × ' + num(b.bw / 100) + ' × ' + num(b.bh / 100) + ' م');
     L.push('الحجم: ' + num(b.vol || (b.bl * b.bw * b.bh) / 1e6) + ' م³');
@@ -21,7 +21,7 @@ const priceLine = b => (+b.price > 0 ? ['السعر: ' + num(b.price) + ' جني
 
 // QR الطولة
 export const qrData = b => {
-  const L = ['الكود: ' + b.code].concat(head(b, false));
+  const L = ['الكود: ' + b.code].concat(head(b, false, false));
   if (!b.raw) {
     L.push('رقم الطولة: ' + (b.piece || (/-(\d+)$/.exec(b.code) || [0, 1])[1]) + (b.pieces ? ' من ' + b.pieces : ''));
     if (b.length && b.width) {
