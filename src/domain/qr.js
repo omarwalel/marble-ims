@@ -17,7 +17,7 @@ const head = b => {
   }
   return L;
 };
-const priceLine = b => (+b.price > 0 ? ['السعر: ' + num(b.price)] : []);
+const priceLine = b => (+b.price > 0 ? ['السعر: ' + num(b.price) + ' جنيه'] : []);
 
 // QR الطولة
 export const qrData = b => {
