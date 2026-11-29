@@ -26,6 +26,27 @@ let onAuth = null; // (profile | null) — نتيجة فحص الجلسة
 let privateWatchersOn = false;
 let publicSynced = false;
 
+// الجلسة مربوطة بفتحة المتصفح: كوكي مؤقت (من غير تاريخ انتهاء) بيتمسح لوحده لما المتصفح يتقفل،
+// فأول ما يتفتح تاني بنلغي أي دخول محفوظ ونطلب تسجيل الدخول من جديد.
+const SESSION_COOKIE = 'mims_session';
+const sessionMarked = () => {
+  try {
+    return document.cookie.split('; ').indexOf(SESSION_COOKIE + '=1') !== -1;
+  } catch (e) {
+    return false;
+  }
+};
+const markSession = () => {
+  try {
+    document.cookie = SESSION_COOKIE + '=1; path=/; SameSite=Lax';
+  } catch (e) {}
+};
+const clearSessionMark = () => {
+  try {
+    document.cookie = SESSION_COOKIE + '=; path=/; SameSite=Lax; Max-Age=0';
+  } catch (e) {}
+};
+
 export const isOnline = () => ready;
 
 const toArr = obj => (obj ? Object.values(obj) : []);
@@ -129,6 +150,11 @@ export const initSync = async (refreshCb, statusCb, authCb) => {
     const app = initializeApp(FIREBASE_CONFIG);
     auth = getAuth(app);
     db = getDatabase(app);
+    // متصفح اتقفل واتفتح تاني (مفيش كوكي جلسة): نمسح أي دخول محفوظ قبل ما نقرا الجلسة
+    if (!sessionMarked()) {
+      await signOut(auth).catch(() => {});
+      clearSessionMark();
+    }
     startPublicWatcher();
     onAuthStateChanged(auth, async user => {
       if (!user) {
@@ -146,6 +172,7 @@ export const initSync = async (refreshCb, statusCb, authCb) => {
         prof = null; // جلسة ميتة أو صلاحية مرفوضة — نعتبرها غير مسجّلة
       }
       if (!prof || prof.active === false) {
+        clearSessionMark();
         await signOut(auth).catch(() => {});
         if (onAuth) onAuth(null, 'الحساب ده مش متفاعل في النظام — كلم المدير');
         return;
@@ -167,8 +194,15 @@ export const initSync = async (refreshCb, statusCb, authCb) => {
 const USER_DOMAIN = '@mims.app';
 export const emailForUsername = u => (u || '').trim().toLowerCase().replace(/\s+/g, '.') + USER_DOMAIN;
 
-export const loginUsername = (username, pass) => signInWithEmailAndPassword(auth, emailForUsername(username), pass);
-export const logoutUser = () => signOut(auth);
+export const loginUsername = async (username, pass) => {
+  const cred = await signInWithEmailAndPassword(auth, emailForUsername(username), pass);
+  markSession(); // الجلسة دي بتعيش لحد ما المتصفح يتقفل
+  return cred;
+};
+export const logoutUser = async () => {
+  clearSessionMark();
+  await signOut(auth);
+};
 
 // تغيير كلمة المرور من جوّه التطبيق (إجباري أول دخول، ومتاح للمستخدم نفسه بعد كده)
 export const changeMyPassword = async newPw => {
