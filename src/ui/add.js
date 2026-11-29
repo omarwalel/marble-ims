@@ -141,10 +141,9 @@ export const buildLens = () => {
     '<div><label>' + lab + '</label><input type="number" step="any" inputmode="decimal" class="' + cls + '"' +
     at(i, k) + ' oninput="calcArea(this)" value="' + val(i, k) + '"></div>';
   // السعر والتكلفة لكل طولة على حدة (بالجنيه)، والافتراضي بييجي من سعر البلوك
-  const canPrice = hasPerm('addPrice');
   const auM = (i, k) => (i > 0 ? au(i, k) : !old[0] || old[0]['a' + k] === '1');
   const money = (cls, lab, i, k) =>
-    '<div><label>' + lab + '</label><div style="position:relative"><input type="number" step="any" min="0" inputmode="decimal" class="' +
+    '<div class="pcprice"><label>' + lab + '</label><div style="position:relative"><input type="number" step="any" min="0" inputmode="decimal" class="' +
     cls + '"' + (auM(i, k) ? ' data-auto="1"' : '') + ' oninput="notePiecePrice(this)" value="' + val(i, k) +
     '"><span class="curu">جنيه</span></div></div>';
   for (let i = 0; i < n; i++)
@@ -155,7 +154,7 @@ export const buildLens = () => {
         inp('ln', 'الطول (سم)', i, 'l') + inp('wd', 'العرض (سم)', i, 'w') +
         '<div><label>المساحة (م²) — تلقائي</label><input class="ar" readonly value="' + ar(val(i, 'l'), val(i, 'w')) + '"></div>' +
         '<div><label>Finish</label><input class="fn"' + at(i, 'f') + ' oninput="calcArea(this)" value="' + esc(val(i, 'f')) + '"></div>' +
-        (canPrice ? money('pr', 'السعر', i, 'p') + money('cs', 'سعر التكلفة', i, 'c') : '') +
+        money('pr', 'السعر', i, 'p') + money('cs', 'سعر التكلفة', i, 'c') +
         '<div style="grid-column:1/-1"><label>ملاحظات هذه الطولة (اختياري)</label><input class="nt" value="' + esc(old[i] ? old[i].n : '') + '"></div></div></div>'
     );
   updCodes();
