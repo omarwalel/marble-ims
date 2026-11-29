@@ -10,6 +10,8 @@ import { lookup, showBlock } from './scan.js';
 
 const FLT = { st: '', mode: '' };
 
+const money = n => (n === undefined || n === null || n === '' ? '-' : (+n).toLocaleString('en-US'));
+
 export const setFilter = (k, v) => {
   FLT[k] = v;
   render();
@@ -36,20 +38,26 @@ export const render = () => {
     }
   });
   $('bsum').innerHTML =
-    '<tr><th>كود البلوك</th><th>الاسم</th><th>بلد المنشأ</th><th>الحجم م³</th><th>التصنيع</th><th>عدد الطولات</th><th>المساحة م²</th><th>الحالة</th><th>اسم العميل</th><th></th></tr>' +
+    '<tr><th>كود البلوك</th><th>الاسم</th><th>بلد المنشأ</th><th>الحجم م³</th><th>التصنيع</th><th>عدد الطولات</th><th>المساحة م²</th>' +
+    (hasPerm('viewPrice') ? '<th>السعر</th><th>التكلفة</th>' : '') +
+    '<th>الحالة</th><th>اسم العميل</th><th></th></tr>' +
     gs.map(g => {
       const b = g[0], k = esc(blkOf(b));
       const cs = [...new Set(g.map(x => x.cust).filter(Boolean))].map(esc).join(' ، ');
       return (
         '<tr><td>' + k + '</td><td>' + esc(b.name) + (b.serial ? ' #' + b.serial : '') + '</td><td>' +
         esc(b.country || '-') + '</td><td>' + (b.vol || '-') + '</td><td>' + (b.raw ? 'خام' : 'مصنع') + '</td><td>' +
-        (b.raw ? '—' : g.length) + '</td><td>' + (b.raw ? '—' : totArea(g)) + '</td><td>' + bdg(g) + '</td><td>' +
+        (b.raw ? '—' : g.length) + '</td><td>' + (b.raw ? '—' : totArea(g)) + '</td>' +
+        (hasPerm('viewPrice') ? '<td>' + money(b.price) + '</td><td>' + money(b.cost) + '</td>' : '') +
+        '<td>' + bdg(g) + '</td><td>' +
         (cs || '-') + '</td><td><button class="btn sec sm" onclick="tab(2);lookup(\'' + k + '\')">عرض</button> ' +
         '<button class="btn sec sm" onclick="printBlock(\'' + k + '\')">طباعة</button></td></tr>'
       );
     }).join('');
   $('tbl').innerHTML =
-    '<tr><th>الكود</th><th>كود البلوك</th><th>رقم الطولة</th><th>الاسم</th><th>بلد المنشأ</th><th>الطول</th><th>العرض</th><th>المساحة م²</th><th>Finish</th><th>التاريخ</th><th>ملاحظات</th><th>رقم الإيصال</th><th>اسم العميل</th><th>تواصل العميل</th><th>الحالة</th><th></th></tr>' +
+    '<tr><th>الكود</th><th>كود البلوك</th><th>رقم الطولة</th><th>الاسم</th><th>بلد المنشأ</th><th>الطول</th><th>العرض</th><th>المساحة م²</th><th>Finish</th>' +
+    (hasPerm('viewPrice') ? '<th>السعر</th><th>التكلفة</th>' : '') +
+    '<th>التاريخ</th><th>ملاحظات</th><th>رقم الإيصال</th><th>اسم العميل</th><th>تواصل العميل</th><th>الحالة</th><th></th></tr>' +
     rows.map(([b, i]) => {
       let act = '<button class="btn sec sm" onclick="printLabels([data[' + i + ']])">طباعة QR</button>';
       if (hasPerm('exportData')) act += ' <button class="btn sec sm" onclick="exportX(\'' + esc(blkOf(b)) + '\')">Excel</button>';
@@ -60,8 +68,9 @@ export const render = () => {
         '<tr><td>' + esc(b.code) + '</td><td>' + esc(blkOf(b)) + '</td><td>' + (r ? '—' : pcOf(b)) + '</td><td>' +
         esc(b.name) + (b.serial ? ' #' + b.serial : '') + '</td><td>' + esc(b.country || '-') + '</td><td>' +
         (r ? '—' : b.length) + '</td><td>' + (r ? '—' : b.width) + '</td><td>' +
-        (r ? '—' : (b.area ?? ar(b.length, b.width))) + '</td><td>' + esc(b.finish || '-') + '</td><td>' +
-        esc(b.date) + '</td><td>' + esc(r ? b.bnotes : b.notes) + '</td><td>' + esc(b.rcpt || '-') + '</td><td>' +
+        (r ? '—' : (b.area ?? ar(b.length, b.width))) + '</td><td>' + esc(b.finish || '-') + '</td>' +
+        (hasPerm('viewPrice') ? '<td>' + money(b.price) + '</td><td>' + money(b.cost) + '</td>' : '') +
+        '<td>' + esc(b.date) + '</td><td>' + esc(r ? b.bnotes : b.notes) + '</td><td>' + esc(b.rcpt || '-') + '</td><td>' +
         esc(b.cust || '-') + '</td><td>' + esc(b.contact || '-') + '</td><td>' + sel(b, 2) + '</td><td>' + act + '</td></tr>'
       );
     }).join('');
