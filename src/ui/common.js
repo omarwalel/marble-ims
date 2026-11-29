@@ -51,7 +51,8 @@ export const setStatusOf = (c, st, m) => {
     render();
     if (m === 1) lookup(c);
     else if (m !== 2) showBlock(state.data.filter(x => blkOf(x) === blkOf(b)));
-    if (st === 'sold' && hasPerm('editBlock')) openSale(c, m);
+    // مباع أو محجوز: بنطلب بيانات العميل على طول
+    if ((st === 'sold' || st === 'reserved') && hasPerm('editBlock')) openSale(c, m);
   } catch (e) {
     msg('res', 'تعذّر تغيير الحالة: ' + esc(e.message), 'er');
   }
