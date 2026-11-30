@@ -92,5 +92,5 @@ export const renderHome = () => {
         })
         .join('') +
       '</table>'
-    : '<div style="color:var(--mut)">لسه مفيش عمليات مسجلة</div>';
+    : '<div class="empty">📭<br>لسه مفيش نشاط</div>';
 };
