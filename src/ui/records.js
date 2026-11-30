@@ -5,137 +5,12 @@ import { hasPerm } from '../services/auth.js';
 import { logAction } from '../services/firebase.js';
 import { blkOf, pcOf, ar, vol, totArea, bdg, statusOf } from '../domain/blocks.js';
 import { STATUS } from '../config.js';
-import { sel, statusBtns, stoneOf, finishesOf, dims } from './common.js';
+import { sel } from './common.js';
 import { lookup, showBlock } from './scan.js';
-import { watchLog } from '../services/firebase.js';
 
 const FLT = { st: '', mode: '' };
 
-const f1 = n => (+n).toLocaleString('en-US', { maximumFractionDigits: 1 });
 const money = n => (n === undefined || n === null || n === '' ? '-' : (+n).toLocaleString('en-US'));
-
-
-// ===== بطاقات البلوكات + لوحة التفاصيل الجانبية =====
-// (stoneOf / finishesOf / dims في common.js عشان تتشاركها شاشة السجلات)
-const grpOf = k => state.data.filter(x => blkOf(x) === k);
-const stCls = st => (st === 'sold' ? 'r' : st === 'reserved' ? 'y' : 'g');
-
-// شارة واحدة للبلوك: مباع لو كله مباع، متاح لو فيه طولة متاحة، وإلا محجوز
-const oneBdg = g => {
-  if (g[0].raw) return bdg(g);
-  const st = g.every(x => statusOf(x) === 'sold') ? 'sold' : g.some(x => statusOf(x) === 'available') ? 'available' : 'reserved';
-  return '<span class="bdg ' + stCls(st) + '">' + STATUS[st] + '</span>';
-};
-
-const cardsHtml = gs =>
-  gs.map(g => {
-    const b = g[0], k = esc(blkOf(b));
-    const blockDims = b.bl && b.bw && b.bh ? b.bl + '×' + b.bw + '×' + b.bh + ' سم' : (b.raw ? '' : dims(b) + ' سم');
-    const sub = [b.country, blockDims].filter(Boolean).map(esc).join(' · ');
-    const dot = st => '<i class="dot ' + st + '"></i>';
-    const chips = b.raw
-      ? '<span class="sc">خام</span>' + (b.vol ? '<span class="sc">' + b.vol + ' م³</span>' : '')
-      : g.map(x => '<span class="sc">' + dot(statusOf(x)) + 'طولة ' + pcOf(x) + ' · ' + esc(x.length + '×' + x.width) + '</span>').join('');
-    const av = g.filter(x => statusOf(x) === 'available');
-    const val = av.reduce((t, x) => t + (+(x.price || b.price) || 0), 0);
-    const st = (n, l) => '<span>' + l + ': <b>' + n + '</b></span>';
-    const foot = b.raw
-      ? st(STATUS[statusOf(b)], 'الحالة')
-      : st(av.length + ' ' + (av.length === 1 ? 'طولة' : 'طولات'), 'المتاح') + st(f1(totArea(av)) + ' م²', 'المساحة') + (hasPerm('viewPrice') && val ? st(money(val) + ' جنيه', 'القيمة') : '');
-    return (
-      '<div class="bcard" onclick="openDrawer(\'' + k + '\')"><div class="bk-top"><div class="bk-id"><span class="bk-code" dir="ltr">' + k +
-      '</span><div><b class="bk-name">' + esc(b.name) + (b.serial ? ' #' + b.serial : '') + '</b><div class="bk-sub">' + sub +
-      '</div></div></div><div class="bk-pr">' + (hasPerm('viewPrice') && b.price ? '<b>' + money(b.price) + ' جنيه</b>' : '') + oneBdg(g) +
-      '</div></div><div class="bk-chips">' + chips + '</div><div class="bk-foot"><div class="bk-st">' + foot + '</div><button class="btn sec sm" type="button">فتح التفاصيل</button></div></div>'
-    );
-  }).join('') || '<div class="empty">📭<br>مفيش بلوكات هنا</div>';
-
-let drKey = '';
-let logRows = [];
-let logWatching = false;
-
-const drLogHtml = k => {
-  if (!hasPerm('viewLog')) return '';
-  const rs = logRows.filter(r => r.code && (r.code === k || r.code.startsWith(k + '-'))).slice(0, 8);
-  const fmt = ts => (ts ? new Date(ts).toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' }) : '');
-  return (
-    '<div class="dr-sub">سجل نشاط البلوك</div>' +
-    (rs.length
-      ? rs.map(r => '<div class="dr-log"><b dir="ltr">' + esc(r.user || '') + '</b> ' + esc(r.text || '') + '<span>' + esc(fmt(r.ts)) + '</span></div>').join('')
-      : '<div class="dr-log" style="color:var(--mut)">مفيش عمليات مسجلة</div>')
-  );
-};
-
-const drawerHtml = k => {
-  const g = grpOf(k);
-  if (!g.length) return '';
-  const b = g[0], ek = esc(k), i0 = state.data.indexOf(b);
-  const info = (l, v) => (v ? '<div><span>' + l + '</span><b>' + v + '</b></div>' : '');
-  const cs = [...new Set(g.map(x => x.cust).filter(Boolean))].map(esc).join(' ، ');
-  let h =
-    '<div class="dr-top"><div><div class="bc-code" dir="ltr">' + ek + '</div><h3>' + esc(b.name) + (b.serial ? ' #' + b.serial : '') +
-    '</h3></div><button class="btn sec sm" onclick="closeDrawer()">✕</button></div><div style="margin:6px 0 10px">' + bdg(g) + '</div>' +
-    '<div class="dr-info">' +
-    info('بلد المنشأ', esc(b.country || '')) + info('التصنيع', b.raw ? 'خام' : 'مصنع') + info('الحجم م³', b.vol || '') +
-    info('عدد الطولات', b.raw ? '' : g.length) + info('المساحة م²', b.raw ? '' : totArea(g) || '') + info('التاريخ', esc(b.date || '')) +
-    (hasPerm('viewPrice') ? info('السعر', b.price ? money(b.price) + ' جنيه' : '') + info('التكلفة', b.cost ? money(b.cost) + ' جنيه' : '') : '') +
-    info('العميل', cs) + info('ملاحظات', esc(b.bnotes || '')) + '</div>';
-  if (b.raw) {
-    h += '<div class="dr-sub">الحالة</div>' + statusBtns(b, 2);
-  } else {
-    h += '<div class="dr-sub">حالة كل طولة</div><div class="slabs">' +
-      g.map(x => {
-        const st = statusOf(x);
-        return (
-          '<div class="slab st-' + st + '"><div class="sl-t"><b>طولة ' + pcOf(x) + '</b><span dir="ltr">' + esc(x.code) + '</span></div>' +
-          '<div class="sl-m">' + dims(x) + ' سم' + (x.finish ? ' · ' + esc(x.finish) : '') +
-          (hasPerm('viewPrice') && x.price ? ' · ' + money(x.price) + ' جنيه' : '') + '</div>' + sel(x, 2) + '</div>'
-        );
-      }).join('') + '</div>';
-  }
-  h += '<div class="dr-sub">إجراءات</div><div class="row" style="margin-top:6px">' +
-    '<button class="btn sm" onclick="printBlock(\'' + ek + '\')">طباعة QR البلوك</button>' +
-    (b.raw ? '' : '<button class="btn sec sm" onclick="printLabels(grpOf_(\'' + ek + '\'))">ملصقات الطولات</button>') +
-    '<button class="btn sec sm" onclick="closeDrawer();tab(2);lookup(\'' + ek + '\')">صفحة البلوك</button>' +
-    (hasPerm('exportData') ? '<button class="btn sec sm" onclick="exportX(\'' + ek + '\')">Excel</button>' : '') +
-    (hasPerm('editBlock') ? '<button class="btn sec sm" onclick="edit(' + i0 + ')">تعديل</button>' : '') +
-    (hasPerm('delBlock') ? '<button class="btn sec sm" onclick="del(' + i0 + ')">حذف</button>' : '') + '</div>';
-  return h + '<div id="drLog">' + drLogHtml(k) + '</div>';
-};
-
-const paintDrawer = () => {
-  const d = $('dr');
-  if (!d || !drKey) return;
-  const h = drawerHtml(drKey);
-  if (!h) return closeDrawer();
-  const keep = d.querySelector('.dr-in') ? d.querySelector('.dr-in').scrollTop : 0;
-  d.querySelector('.dr-in').innerHTML = h;
-  d.querySelector('.dr-in').scrollTop = keep;
-};
-
-export const openDrawer = k => {
-  drKey = k;
-  if (hasPerm('viewLog') && !logWatching) {
-    logWatching = true;
-    watchLog(r => {
-      logRows = r;
-      const l = $('drLog');
-      if (l && drKey) l.innerHTML = drLogHtml(drKey);
-    });
-  }
-  $('dr').classList.add('open');
-  paintDrawer();
-};
-
-export const closeDrawer = () => {
-  drKey = '';
-  const d = $('dr');
-  if (d) d.classList.remove('open');
-};
-
-window.openDrawer = openDrawer;
-window.closeDrawer = closeDrawer;
-window.grpOf_ = grpOf;
 
 export const setFilter = (k, v) => {
   FLT[k] = v;
@@ -162,12 +37,6 @@ export const render = () => {
       gs.push(state.data.filter(x => blkOf(x) === k));
     }
   });
-  if ($('cards')) $('cards').innerHTML = cardsHtml(gs);
-  if ($('cardsN')) $('cardsN').textContent = gs.length + ' بلوك';
-  if ($('stkSum')) {
-    const av = rows.filter(([b]) => statusOf(b) === 'available').map(([b]) => b);
-    $('stkSum').textContent = gs.length + ' بلوكات · ' + av.filter(x => !x.raw).length + ' طولات متاحة · ' + f1(totArea(av.filter(x => !x.raw))) + ' م²';
-  }
   $('bsum').innerHTML =
     '<tr><th>كود البلوك</th><th>الاسم</th><th>بلد المنشأ</th><th>الحجم م³</th><th>التصنيع</th><th>عدد الطولات</th><th>المساحة م²</th>' +
     (hasPerm('viewPrice') ? '<th>السعر</th><th>التكلفة</th>' : '') +
@@ -205,7 +74,6 @@ export const render = () => {
         esc(b.cust || '-') + '</td><td>' + esc(b.contact || '-') + '</td><td>' + sel(b, 2) + '</td><td>' + act + '</td></tr>'
       );
     }).join('');
-  paintDrawer();
 };
 
 let ei = -1, di = -1;
@@ -298,7 +166,7 @@ export const del = i => {
     return;
   }
   di = i;
-  $('dt').textContent = 'حذف ' + state.data[i].code + ' (' + state.data[i].name + ')؟ مش هتقدر ترجعه.';
+  $('dt').textContent = 'حذف ' + state.data[i].code + ' (' + state.data[i].name + ')؟';
   $('dl').style.display = 'flex';
 };
 
