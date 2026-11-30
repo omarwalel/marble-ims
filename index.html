@@ -18,21 +18,24 @@ try{const t=localStorage.getItem('marble_theme');if(t)document.documentElement.d
 </head>
 <body>
 <div class="app">
+<header class="top">
+ <div class="brand"><span class="logo">MR</span><div><b>مخزون الرخام</b><small>IMS for Marble</small></div></div>
+ <div class="who"><span class="av" id="curAv"></span><span id="curUser" class="who-n"></span><button type="button" class="lo" onclick="logout()">خروج</button></div>
+</header>
+<div class="shell">
 <aside class="sb">
-<h1>مخزون الرخام<span class="sm2">IMS for Marble</span></h1>
 <nav class="tabs">
- <button id="t0" onclick="tab(0)"><i>🏠</i>الرئيسية</button>
- <button id="t3" onclick="tab(3)"><i>📦</i>المخزون</button>
- <button id="t1" class="on" onclick="tab(1)"><i>➕</i>إضافة مخزون</button>
- <button id="t2" onclick="tab(2)"><i>📷</i>سكان</button>
+ <button id="t0" onclick="tab(0)"><i><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg></i>الرئيسية</button>
+ <button id="t3" onclick="tab(3)"><i><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="7" rx="1.5"/><rect x="4" y="13" width="16" height="7" rx="1.5"/></svg></i>المخزون</button>
+ <button id="t1" class="on" onclick="tab(1)"><i><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></i>إضافة مخزون</button>
+ <button id="t2" onclick="tab(2)"><i><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M4 12h16"/></svg></i>سكان</button>
  <div class="navh" id="navAdm">الإدارة</div>
- <button id="t5" onclick="tab(5)"><i>🕘</i>النشاط</button>
- <button id="t4" onclick="tab(4)"><i>👥</i>المستخدمين</button>
+ <button id="t5" onclick="tab(5)"><i><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 20V10M12 20V4M18 20v-7"/></svg></i>النشاط</button>
+ <button id="t4" onclick="tab(4)"><i><svg class="ic" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 5.2a3 3 0 010 5.6M18 14.5c1.8.8 3 2.6 3 5.5"/></svg></i>المستخدمين</button>
 </nav>
 <div class="sb-f">
-<div id="dbst" style="font-size:12px"></div>
-<div id="curUser" style="font-size:13px"></div>
-<span style="display:flex;gap:8px"><button class="btn sec" id="themeBtn" style="padding:6px 10px" title="تبديل الوضع الليلي">🌙</button><button class="btn sec" onclick="logout()" style="padding:6px 10px">خروج</button></span>
+<div id="dbst"></div>
+<button type="button" class="thm" id="themeBtn" title="تبديل الوضع الليلي">الوضع الليلي</button>
 </div>
 </aside>
 <div class="wrap">
@@ -95,10 +98,7 @@ try{const t=localStorage.getItem('marble_theme');if(t)document.documentElement.d
 
 <div id="p3" class="hide">
  <div class="stk-h"><div><h2>المخزون</h2><div class="stk-sum" id="stkSum"></div></div><button class="btn" onclick="tab(1)">+ إضافة بلوك</button></div>
- <div class="card" style="padding:6px 16px 16px">
-  <div class="fl"><b>الحالة</b><div class="chips2" id="stChips"><button type="button" class="on" onclick="$('fSt').value='';setFilter('st','');document.querySelectorAll('#stChips button').forEach(b=>b.classList.toggle('on',b===this))">الكل</button><button type="button" class="" onclick="$('fSt').value='available';setFilter('st','available');document.querySelectorAll('#stChips button').forEach(b=>b.classList.toggle('on',b===this))">متاح</button><button type="button" class="" onclick="$('fSt').value='reserved';setFilter('st','reserved');document.querySelectorAll('#stChips button').forEach(b=>b.classList.toggle('on',b===this))">محجوز</button><button type="button" class="" onclick="$('fSt').value='sold';setFilter('st','sold');document.querySelectorAll('#stChips button').forEach(b=>b.classList.toggle('on',b===this))">مباع</button></div></div><div class="fl"><b>النوع</b><div class="chips2" id="mdChips"><button type="button" class="on" onclick="$('fMode').value='';setFilter('mode','');document.querySelectorAll('#mdChips button').forEach(b=>b.classList.toggle('on',b===this))">الكل</button><button type="button" class="" onclick="$('fMode').value='fact';setFilter('mode','fact');document.querySelectorAll('#mdChips button').forEach(b=>b.classList.toggle('on',b===this))">مصنع</button><button type="button" class="" onclick="$('fMode').value='raw';setFilter('mode','raw');document.querySelectorAll('#mdChips button').forEach(b=>b.classList.toggle('on',b===this))">خام</button></div></div><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><input id="q" placeholder="بحث في السجل (اسم، كود، تاريخ، ملاحظات...)" oninput="render()" style="flex:1;min-width:180px"><select id="fSt" class="hide" onchange="setFilter('st',this.value)" style="width:auto"><option value="">كل الحالات</option><option value="available">متاح</option><option value="reserved">محجوز</option><option value="sold">مباع</option></select><select id="fMode" class="hide" onchange="setFilter('mode',this.value)" style="width:auto"><option value="">مصنع + خام</option><option value="fact">مصنع</option><option value="raw">خام</option></select><button class="btn sec" onclick="$('q').value='';render();$('q').focus()">مسح البحث</button></div>
- </div>
- <div class="sub" style="margin:4px 2px 10px;display:flex;justify-content:space-between"><span>البلوكات</span><span id="cardsN" style="color:var(--mut);font-weight:600;font-size:13px"></span></div>
+ <div class="fbar"><div class="fg"><b>الحالة</b><div class="chips2" id="stChips"><button type="button" class="on" onclick="$('fSt').value='';setFilter('st','');document.querySelectorAll('#stChips button').forEach(b=>b.classList.toggle('on',b===this))">الكل</button><button type="button" class="" onclick="$('fSt').value='available';setFilter('st','available');document.querySelectorAll('#stChips button').forEach(b=>b.classList.toggle('on',b===this))">متاح</button><button type="button" class="" onclick="$('fSt').value='reserved';setFilter('st','reserved');document.querySelectorAll('#stChips button').forEach(b=>b.classList.toggle('on',b===this))">محجوز</button><button type="button" class="" onclick="$('fSt').value='sold';setFilter('st','sold');document.querySelectorAll('#stChips button').forEach(b=>b.classList.toggle('on',b===this))">مباع</button></div></div><div class="fg"><b>النوع</b><div class="chips2" id="mdChips"><button type="button" class="on" onclick="$('fMode').value='';setFilter('mode','');document.querySelectorAll('#mdChips button').forEach(b=>b.classList.toggle('on',b===this))">الكل</button><button type="button" class="" onclick="$('fMode').value='fact';setFilter('mode','fact');document.querySelectorAll('#mdChips button').forEach(b=>b.classList.toggle('on',b===this))">مصنع</button><button type="button" class="" onclick="$('fMode').value='raw';setFilter('mode','raw');document.querySelectorAll('#mdChips button').forEach(b=>b.classList.toggle('on',b===this))">خام</button></div></div><input id="q" type="search" class="fq" placeholder="ابحث باسم البلوك أو الكود..." oninput="render()"><select id="fSt" class="hide" onchange="setFilter('st',this.value)"><option value="">كل الحالات</option><option value="available">متاح</option><option value="reserved">محجوز</option><option value="sold">مباع</option></select><select id="fMode" class="hide" onchange="setFilter('mode',this.value)"><option value="">مصنع + خام</option><option value="fact">مصنع</option><option value="raw">خام</option></select></div>
  <div id="cards" class="cards"></div>
  <details class="card scroll"><summary class="sub" style="cursor:pointer">عرض ملخص البلوكات كجدول</summary><table id="bsum"></table></details>
  <details class="card scroll"><summary class="sub" style="cursor:pointer">تفاصيل الطولات (جدول)</summary><table id="tbl"></table></details>
@@ -122,6 +122,7 @@ try{const t=localStorage.getItem('marble_theme');if(t)document.documentElement.d
 <div id="p4" class="hide">
  <div class="card fcard"><div class="bc-h fhead"><span class="bc-code" dir="ltr">USERS</span><b>إدارة المستخدمين</b><span class="fhead-sub">مين يقدر يدخل ويعمل إيه</span></div><div class="fcard-b"><div class="row" style="margin-top:0"><button class="btn" onclick="newUser()">مستخدم جديد</button></div></div></div>
  <div id="ucards" class="cards"></div>
+</div>
 </div>
 </div>
 </div>
