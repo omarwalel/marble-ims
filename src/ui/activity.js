@@ -2,6 +2,8 @@
 import { $, esc } from '../core/utils.js';
 import { hasPerm } from '../services/auth.js';
 import { watchLog } from '../services/firebase.js';
+import { state } from '../core/store.js';
+import { blkOf, statusOf } from '../domain/blocks.js';
 
 let rows = [];
 let watching = false;
@@ -53,5 +55,42 @@ export const initLogWatch = () => {
   watchLog(r => {
     rows = r;
     if (!$('p5').classList.contains('hide')) renderLog();
+    if (!$('p0').classList.contains('hide')) renderHome();
   });
+};
+
+// الصفحة الرئيسية: أربع أرقام عن المخزون + آخر النشاط
+const fmtN = n => (+n).toLocaleString('en-US', { maximumFractionDigits: 2 });
+
+export const renderHome = () => {
+  const d = state.data;
+  const avail = d.filter(x => statusOf(x) === 'available');
+  const slabs = avail.filter(x => !x.raw);
+  const blocks = new Set(d.map(x => blkOf(x))).size;
+  const area = slabs.reduce((s, x) => s + (+x.area || 0), 0);
+  const value = avail.reduce((s, x) => s + (+x.price || 0), 0);
+  const card = (l, v) => '<div class="stat"><span>' + l + '</span><b>' + v + '</b></div>';
+  $('stats').innerHTML =
+    card('عدد البلوكات', fmtN(blocks)) +
+    card('الطولات المتاحة', fmtN(slabs.length)) +
+    card('مساحة المخزون', fmtN(area) + ' م²') +
+    (hasPerm('viewPrice') ? card('قيمة المخزون', fmtN(value) + ' جنيه') : '');
+  if (!hasPerm('viewLog')) {
+    $('homeAct').innerHTML = '<div style="color:var(--mut)">ماعندكش صلاحية عرض سجل العمليات</div>';
+    return;
+  }
+  const top = rows.slice(0, 8);
+  $('homeAct').innerHTML = top.length
+    ? '<table><tr><th>البلوك</th><th>العملية</th><th>المستخدم</th><th>الوقت</th></tr>' +
+      top
+        .map(r => {
+          const a = ACTION[r.action] || [r.action, 'n'];
+          const code = r.code
+            ? '<a href="javascript:void(0)" dir="ltr" style="color:var(--ac);font-weight:700" onclick="tab(2);lookup(\'' + esc(r.code) + '\')">' + esc(r.code) + '</a>'
+            : '—';
+          return '<tr><td>' + code + '</td><td><span class="bdg ' + a[1] + '">' + esc(a[0]) + '</span></td><td>' + esc(r.user || '') + '</td><td>' + esc(fmtTs(r.ts)) + '</td></tr>';
+        })
+        .join('') +
+      '</table>'
+    : '<div style="color:var(--mut)">لسه مفيش عمليات مسجلة</div>';
 };
