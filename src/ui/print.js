@@ -32,8 +32,12 @@ export const labelHTML = b => {
     '<div class="lbl"><b>' + esc(b.name) + (b.serial ? ' #' + b.serial : '') + '</b><div class="qrw">' + qrSVG(qrData(b)) +
     '</div><div class="cd">' + esc(b.code) + '</div>' +
     row('رقم الطولة', pcOf(b) + (b.pieces ? ' من ' + b.pieces : '')) +
-    sizeRow(b) +
     (b.finish ? row('Finish', esc(b.finish)) : '') +
+    (b.length && b.width
+      ? row('الطول', num(b.length) + ' سم') + row('العرض', num(b.width) + ' سم') +
+        (+b.thick > 0 ? row('السمك', num(b.thick) + ' سم') : '') +
+        row('المساحة', num(b.area || (b.length * b.width) / 1e4) + ' م²')
+      : '') +
     (b.country ? row('المنشأ', esc(b.country)) : '') +
     row('الحالة', esc(statusLabel(b))) +
     row('التصنيع', mfg(b)) + '</div>'
