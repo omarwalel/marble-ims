@@ -246,3 +246,26 @@ input[type=checkbox]{min-height:0}
 .empty{font-size:17px;line-height:2}
 td,th{padding-top:12px;padding-bottom:12px}
 @media (max-width:860px){.navh{display:none}.sb .tabs button{min-height:44px;font-size:15px}.qa{grid-template-columns:1fr}}
+
+/* تصميم كروت البلوكات */
+.stk-h{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.stk-h h2{margin:0;font-size:26px;font-weight:800}
+.stk-sum{color:var(--mut);font-size:14px;margin-top:4px}
+#cards.cards{grid-template-columns:1fr;gap:14px}
+#cards .bcard{padding:16px 18px;border-radius:16px;display:flex;flex-direction:column;gap:12px;transform:none}
+#cards .bcard:hover{transform:none;border-color:var(--acb)}
+.bk-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.bk-id{display:flex;align-items:center;gap:12px}
+.bk-code{background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;color:var(--mut)}
+.bk-name{font-size:20px;font-weight:800}
+.bk-sub{color:var(--mut);font-size:13px;margin-top:2px}
+.bk-pr{display:flex;align-items:center;gap:12px}
+.bk-pr b{font-size:17px}
+.bk-chips{display:flex;gap:8px;flex-wrap:wrap;padding-top:12px;border-top:1px dashed var(--bd)}
+.sc{background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:10px 14px;font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:8px;min-height:44px}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;background:var(--ok)}
+.dot.reserved{background:var(--warn)}.dot.sold{background:var(--er)}
+.bk-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.bk-st{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--mut)}
+.bk-st b{color:var(--tx)}
+@media (max-width:600px){.bk-foot{flex-direction:column-reverse;align-items:stretch}.bk-st{gap:12px}.bk-name{font-size:18px}}
