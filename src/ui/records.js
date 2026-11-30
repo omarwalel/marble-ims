@@ -11,6 +11,7 @@ import { watchLog } from '../services/firebase.js';
 
 const FLT = { st: '', mode: '' };
 
+const f1 = n => (+n).toLocaleString('en-US', { maximumFractionDigits: 1 });
 const money = n => (n === undefined || n === null || n === '' ? '-' : (+n).toLocaleString('en-US'));
 
 
@@ -19,10 +20,18 @@ const money = n => (n === undefined || n === null || n === '' ? '-' : (+n).toLoc
 const grpOf = k => state.data.filter(x => blkOf(x) === k);
 const stCls = st => (st === 'sold' ? 'r' : st === 'reserved' ? 'y' : 'g');
 
+// شارة واحدة للبلوك: مباع لو كله مباع، متاح لو فيه طولة متاحة، وإلا محجوز
+const oneBdg = g => {
+  if (g[0].raw) return bdg(g);
+  const st = g.every(x => statusOf(x) === 'sold') ? 'sold' : g.some(x => statusOf(x) === 'available') ? 'available' : 'reserved';
+  return '<span class="bdg ' + stCls(st) + '">' + STATUS[st] + '</span>';
+};
+
 const cardsHtml = gs =>
   gs.map(g => {
     const b = g[0], k = esc(blkOf(b));
-    const sub = [b.country, b.raw ? (b.bl && b.bw && b.bh ? b.bl + '×' + b.bw + '×' + b.bh + ' سم' : '') : dims(b) + ' سم'].filter(Boolean).map(esc).join(' · ');
+    const blockDims = b.bl && b.bw && b.bh ? b.bl + '×' + b.bw + '×' + b.bh + ' سم' : (b.raw ? '' : dims(b) + ' سم');
+    const sub = [b.country, blockDims].filter(Boolean).map(esc).join(' · ');
     const dot = st => '<i class="dot ' + st + '"></i>';
     const chips = b.raw
       ? '<span class="sc">خام</span>' + (b.vol ? '<span class="sc">' + b.vol + ' م³</span>' : '')
@@ -32,12 +41,12 @@ const cardsHtml = gs =>
     const st = (n, l) => '<span>' + l + ': <b>' + n + '</b></span>';
     const foot = b.raw
       ? st(STATUS[statusOf(b)], 'الحالة')
-      : st(av.length + ' ' + (av.length === 1 ? 'طولة' : 'طولات'), 'المتاح') + st(totArea(av) + ' م²', 'المساحة') + (hasPerm('viewPrice') && val ? st(money(val) + ' جنيه', 'القيمة') : '');
+      : st(av.length + ' ' + (av.length === 1 ? 'طولة' : 'طولات'), 'المتاح') + st(f1(totArea(av)) + ' م²', 'المساحة') + (hasPerm('viewPrice') && val ? st(money(val) + ' جنيه', 'القيمة') : '');
     return (
       '<div class="bcard" onclick="openDrawer(\'' + k + '\')"><div class="bk-top"><div class="bk-id"><span class="bk-code" dir="ltr">' + k +
       '</span><div><b class="bk-name">' + esc(b.name) + (b.serial ? ' #' + b.serial : '') + '</b><div class="bk-sub">' + sub +
-      '</div></div></div><div class="bk-pr">' + (hasPerm('viewPrice') && b.price ? '<b>' + money(b.price) + ' جنيه</b>' : '') + bdg(g) +
-      '</div></div><div class="bk-chips">' + chips + '</div><div class="bk-foot"><button class="btn sec sm" type="button">فتح التفاصيل</button><div class="bk-st">' + foot + '</div></div></div>'
+      '</div></div></div><div class="bk-pr">' + (hasPerm('viewPrice') && b.price ? '<b>' + money(b.price) + ' جنيه</b>' : '') + oneBdg(g) +
+      '</div></div><div class="bk-chips">' + chips + '</div><div class="bk-foot"><div class="bk-st">' + foot + '</div><button class="btn sec sm" type="button">فتح التفاصيل</button></div></div>'
     );
   }).join('') || '<div class="empty">📭<br>مفيش بلوكات هنا</div>';
 
@@ -157,7 +166,7 @@ export const render = () => {
   if ($('cardsN')) $('cardsN').textContent = gs.length + ' بلوك';
   if ($('stkSum')) {
     const av = rows.filter(([b]) => statusOf(b) === 'available').map(([b]) => b);
-    $('stkSum').textContent = gs.length + ' بلوكات · ' + av.filter(x => !x.raw).length + ' طولات متاحة · ' + totArea(av.filter(x => !x.raw)) + ' م²';
+    $('stkSum').textContent = gs.length + ' بلوكات · ' + av.filter(x => !x.raw).length + ' طولات متاحة · ' + f1(totArea(av.filter(x => !x.raw))) + ' م²';
   }
   $('bsum').innerHTML =
     '<tr><th>كود البلوك</th><th>الاسم</th><th>بلد المنشأ</th><th>الحجم م³</th><th>التصنيع</th><th>عدد الطولات</th><th>المساحة م²</th>' +
