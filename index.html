@@ -17,16 +17,28 @@ try{const t=localStorage.getItem('marble_theme');if(t)document.documentElement.d
 <link rel="stylesheet" href="assets/styles.css">
 </head>
 <body>
-<div class="wrap">
-<h1>نظام إدارة مخزون الرخام<span class="sm2">IMS for Marble</span></h1>
-<div id="dbst" style="font-size:12px;color:var(--mut);margin:-6px 0 4px"></div>
-<div class="row" style="margin:0 0 10px;justify-content:space-between;align-items:center"><span id="curUser" style="font-size:13px;color:var(--mut)"></span><span style="display:flex;gap:8px"><button class="btn sec" id="themeBtn" style="padding:6px 10px" title="تبديل الوضع الليلي">🌙</button><button class="btn sec" onclick="logout()" style="padding:6px 10px">خروج</button></span></div>
-<div class="tabs">
+<div class="app">
+<aside class="sb">
+<h1>مخزون الرخام<span class="sm2">IMS for Marble</span></h1>
+<nav class="tabs">
+ <button id="t0" onclick="tab(0)">الرئيسية</button>
+ <button id="t3" onclick="tab(3)">المخزون</button>
  <button id="t1" class="on" onclick="tab(1)">إضافة مخزون</button>
- <button id="t2" onclick="tab(2)">السجلات</button>
- <button id="t3" onclick="tab(3)">إدارة البيانات</button>
+ <button id="t2" onclick="tab(2)">سكان</button>
  <button id="t5" onclick="tab(5)">النشاط</button>
- <button id="t4" onclick="tab(4)">إدارة المستخدمين</button>
+ <button id="t4" onclick="tab(4)">المستخدمين</button>
+</nav>
+<div class="sb-f">
+<div id="dbst" style="font-size:12px"></div>
+<div id="curUser" style="font-size:13px"></div>
+<span style="display:flex;gap:8px"><button class="btn sec" id="themeBtn" style="padding:6px 10px" title="تبديل الوضع الليلي">🌙</button><button class="btn sec" onclick="logout()" style="padding:6px 10px">خروج</button></span>
+</div>
+</aside>
+<div class="wrap">
+
+<div id="p0" class="hide">
+ <div class="stats" id="stats"></div>
+ <div class="card fcard"><div class="bc-h fhead"><span class="bc-code" dir="ltr">RECENT</span><b>آخر النشاط</b><span class="fhead-sub">آخر العمليات على المخزون</span></div><div class="fcard-b"><div id="homeAct" class="scroll"></div></div></div>
 </div>
 
 <div id="p1" class="hidePrice">
@@ -105,6 +117,7 @@ try{const t=localStorage.getItem('marble_theme');if(t)document.documentElement.d
 <div id="p4" class="hide">
  <div class="card fcard"><div class="bc-h fhead"><span class="bc-code" dir="ltr">USERS</span><b>إدارة المستخدمين</b><span class="fhead-sub">مين يقدر يدخل ويعمل إيه</span></div><div class="fcard-b"><div class="row" style="margin-top:0"><button class="btn" onclick="newUser()">مستخدم جديد</button></div></div></div>
  <div id="ucards" class="cards"></div>
+</div>
 </div>
 </div>
 <div id="ov" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;align-items:flex-start;justify-content:center;overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 12px) 12px 12px"><div class="card" style="max-width:700px;width:100%;margin:0"><div class="row" style="margin-top:0"><button class="btn" onclick="doPrint()">طباعة</button><button class="btn sec" onclick="$('ov').style.display='none'">إغلاق</button></div><div id="ovMsg" style="color:#c62828;margin-top:8px"></div><div id="ovBody" style="text-align:center;margin-top:10px"></div></div></div>
