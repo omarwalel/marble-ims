@@ -5,7 +5,7 @@ import { hasPerm } from '../services/auth.js';
 import { logAction } from '../services/firebase.js';
 import { blkOf, pcOf, ar, vol, totArea, bdg, statusOf } from '../domain/blocks.js';
 import { STATUS } from '../config.js';
-import { sel, statusBtns } from './common.js';
+import { sel, statusBtns, stoneOf, finishesOf, dims } from './common.js';
 import { lookup, showBlock } from './scan.js';
 import { watchLog } from '../services/firebase.js';
 
@@ -15,18 +15,8 @@ const money = n => (n === undefined || n === null || n === '' ? '-' : (+n).toLoc
 
 
 // ===== بطاقات البلوكات + لوحة التفاصيل الجانبية =====
-const STONES = [
-  ['#d8d0c1', '#b3a995'], ['#dfd8ca', '#bdb29d'], ['#cfcac0', '#a09b90'],
-  ['#e0d3bb', '#bfab87'], ['#c8cdcf', '#98a3a6'], ['#dcc9bb', '#b09681'],
-];
-const stoneOf = k => {
-  let h = 0;
-  for (const c of String(k)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return STONES[h % STONES.length];
-};
+// (stoneOf / finishesOf / dims في common.js عشان تتشاركها شاشة السجلات)
 const grpOf = k => state.data.filter(x => blkOf(x) === k);
-const finishesOf = g =>
-  [...new Set(g.flatMap(x => String(x.finish || '').split(/\s*\+\s*/)).map(f => f.trim()).filter(Boolean))];
 const stCls = st => (st === 'sold' ? 'r' : st === 'reserved' ? 'y' : 'g');
 
 const cardsHtml = gs =>
@@ -83,7 +73,7 @@ const drawerHtml = k => {
         const st = statusOf(x);
         return (
           '<div class="slab st-' + st + '"><div class="sl-t"><b>طولة ' + pcOf(x) + '</b><span dir="ltr">' + esc(x.code) + '</span></div>' +
-          '<div class="sl-m">' + (x.thick || '-') + '×' + x.length + '×' + x.width + ' سم' + (x.finish ? ' · ' + esc(x.finish) : '') +
+          '<div class="sl-m">' + dims(x) + ' سم' + (x.finish ? ' · ' + esc(x.finish) : '') +
           (hasPerm('viewPrice') && x.price ? ' · ' + money(x.price) + ' جنيه' : '') + '</div>' + sel(x, 2) + '</div>'
         );
       }).join('') + '</div>';
