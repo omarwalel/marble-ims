@@ -26,12 +26,13 @@ export const qrData = b => {
   const L = ['الكود: ' + b.code].concat(head(b, false, false));
   if (!b.raw) {
     L.push('رقم الطولة: ' + (b.piece || (/-(\d+)$/.exec(b.code) || [0, 1])[1]) + (b.pieces ? ' من ' + b.pieces : ''));
+    if (b.finish) L.push('Finish: ' + b.finish);
     if (b.length && b.width) {
       L.push('الطول: ' + num(b.length) + ' سم');
       L.push('العرض: ' + num(b.width) + ' سم');
+      if (+b.thick > 0) L.push('السمك: ' + num(b.thick) + ' سم');
       L.push('المساحة: ' + num(b.area || (b.length * b.width) / 1e4) + ' م²');
     }
-    if (b.finish) L.push('Finish: ' + b.finish);
   }
   L.push('الحالة: ' + statusLabel(b));
   if (b.date) L.push('التاريخ: ' + b.date);
@@ -48,10 +49,12 @@ export const qrBlock = g => {
   } else {
     const area = g.reduce((s, x) => s + (+(x.area || (x.length * x.width) / 1e4) || 0), 0);
     L.push('عدد الطولات: ' + g.length);
+    const fins = [...new Set(g.map(x => (x.finish || '').trim()).filter(Boolean))];
+    if (fins.length) L.push('Finish: ' + fins.join(' ، '));
     L.push('إجمالي المساحة: ' + num(area) + ' م²');
     g.forEach(x => {
       const pc = x.piece || (/-(\d+)$/.exec(x.code) || [0, 1])[1];
-      L.push('طولة ' + pc + ' (' + x.code + '): ' + num(x.length) + ' × ' + num(x.width) + ' = ' + num(x.area || (x.length * x.width) / 1e4));
+      L.push('طولة ' + pc + ' (' + x.code + '): ' + num(x.length) + ' × ' + num(x.width) + ' = ' + num(x.area || (x.length * x.width) / 1e4) + (x.finish ? ' | Finish: ' + x.finish : ''));
     });
     L.push('حالة البيع: ' + blkStatus(g));
   }
