@@ -21,17 +21,23 @@ const stCls = st => (st === 'sold' ? 'r' : st === 'reserved' ? 'y' : 'g');
 
 const cardsHtml = gs =>
   gs.map(g => {
-    const b = g[0], k = esc(blkOf(b)), c = stoneOf(blkOf(b));
-    const chips =
-      (b.raw ? '<span class="chip">خام</span>' : '<span class="chip">' + g.length + ' طولة</span>') +
-      (b.country ? '<span class="chip">' + esc(b.country) + '</span>' : '') +
-      finishesOf(g).map(f => '<span class="chip fin">' + esc(f) + '</span>').join('') +
-      (!b.raw && totArea(g) ? '<span class="chip">' + totArea(g) + ' م²</span>' : '');
+    const b = g[0], k = esc(blkOf(b));
+    const sub = [b.country, b.raw ? (b.bl && b.bw && b.bh ? b.bl + '×' + b.bw + '×' + b.bh + ' سم' : '') : dims(b) + ' سم'].filter(Boolean).map(esc).join(' · ');
+    const dot = st => '<i class="dot ' + st + '"></i>';
+    const chips = b.raw
+      ? '<span class="sc">خام</span>' + (b.vol ? '<span class="sc">' + b.vol + ' م³</span>' : '')
+      : g.map(x => '<span class="sc">' + dot(statusOf(x)) + 'طولة ' + pcOf(x) + ' · ' + esc(x.length + '×' + x.width) + '</span>').join('');
+    const av = g.filter(x => statusOf(x) === 'available');
+    const val = av.reduce((t, x) => t + (+(x.price || b.price) || 0), 0);
+    const st = (n, l) => '<span>' + l + ': <b>' + n + '</b></span>';
+    const foot = b.raw
+      ? st(STATUS[statusOf(b)], 'الحالة')
+      : st(av.length + ' ' + (av.length === 1 ? 'طولة' : 'طولات'), 'المتاح') + st(totArea(av) + ' م²', 'المساحة') + (hasPerm('viewPrice') && val ? st(money(val) + ' جنيه', 'القيمة') : '');
     return (
-      '<div class="bcard" onclick="openDrawer(\'' + k + '\')"><div class="bc-h" style="background:linear-gradient(135deg,' +
-      c[0] + ',' + c[1] + ')"><span class="bc-code" dir="ltr">' + k + '</span><b>' + esc(b.name) + (b.serial ? ' #' + b.serial : '') +
-      '</b></div><div class="bc-b"><div>' + bdg(g) + '</div><div class="chips">' + chips + '</div><div class="bc-f"><span class="bc-price">' +
-      (hasPerm('viewPrice') && b.price ? money(b.price) + ' جنيه' : '') + '</span><span class="bc-more">التفاصيل ‹</span></div></div></div>'
+      '<div class="bcard" onclick="openDrawer(\'' + k + '\')"><div class="bk-top"><div class="bk-id"><span class="bk-code" dir="ltr">' + k +
+      '</span><div><b class="bk-name">' + esc(b.name) + (b.serial ? ' #' + b.serial : '') + '</b><div class="bk-sub">' + sub +
+      '</div></div></div><div class="bk-pr">' + (hasPerm('viewPrice') && b.price ? '<b>' + money(b.price) + ' جنيه</b>' : '') + bdg(g) +
+      '</div></div><div class="bk-chips">' + chips + '</div><div class="bk-foot"><button class="btn sec sm" type="button">فتح التفاصيل</button><div class="bk-st">' + foot + '</div></div></div>'
     );
   }).join('') || '<div class="empty">📭<br>مفيش بلوكات هنا</div>';
 
@@ -149,6 +155,10 @@ export const render = () => {
   });
   if ($('cards')) $('cards').innerHTML = cardsHtml(gs);
   if ($('cardsN')) $('cardsN').textContent = gs.length + ' بلوك';
+  if ($('stkSum')) {
+    const av = rows.filter(([b]) => statusOf(b) === 'available').map(([b]) => b);
+    $('stkSum').textContent = gs.length + ' بلوكات · ' + av.filter(x => !x.raw).length + ' طولات متاحة · ' + totArea(av.filter(x => !x.raw)) + ' م²';
+  }
   $('bsum').innerHTML =
     '<tr><th>كود البلوك</th><th>الاسم</th><th>بلد المنشأ</th><th>الحجم م³</th><th>التصنيع</th><th>عدد الطولات</th><th>المساحة م²</th>' +
     (hasPerm('viewPrice') ? '<th>السعر</th><th>التكلفة</th>' : '') +
