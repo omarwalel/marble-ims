@@ -11,7 +11,7 @@ const authError = e => {
   const c = (e && e.code) || '';
   if (c.includes('too-many-requests')) return 'محاولات كتير غلط — استنى شوية وجرب تاني';
   if (c.includes('network')) return 'مشكلة في الاتصال — اتأكد من النت';
-  return 'اسم المستخدم أو كلمة المرور غلط';
+  return 'اسم المستخدم أو كلمة المرور غلط، جرب تاني';
 };
 
 export const doLogin = async () => {
@@ -85,6 +85,7 @@ export const afterLogin = () => {
   $('t1').style.display = hasPerm('addBlock') ? '' : 'none';
   $('t4').style.display = hasPerm('manageUsers') ? '' : 'none';
   if ($('t5')) $('t5').style.display = hasPerm('viewLog') ? '' : 'none';
+  if ($('navAdm')) $('navAdm').style.display = hasPerm('viewLog') || hasPerm('manageUsers') ? '' : 'none';
   if ($('priceWrap')) $('priceWrap').classList.toggle('hide', !hasPerm('addPrice'));
   // حقول سعر الطولات تظهر بس للي عنده صلاحية الأسعار
   if ($('p1')) $('p1').classList.toggle('hidePrice', !hasPerm('addPrice'));
