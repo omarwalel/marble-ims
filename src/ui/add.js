@@ -128,7 +128,7 @@ export const buildLens = () => {
     const pr = p.querySelector('.pr'), cs = p.querySelector('.cs'), tk = p.querySelector('.tk');
     return {
       t: tk ? tk.value : '', at: tk ? tk.dataset.auto : '',
-      x: [...p.querySelectorAll('.fxi')].map(e => e.value), z: p.querySelector('.cz') ? p.querySelector('.cz').value : '',
+      x: [...p.querySelectorAll('.fxi')].map(e => e.value),
       l: a.value, w: b.value, f: f.value, n: p.querySelector('.nt').value,
       p: pr ? pr.value : '', c: cs ? cs.value : '',
       al: a.dataset.auto, aw: b.dataset.auto, af: f.dataset.auto,
@@ -157,9 +157,8 @@ export const buildLens = () => {
         '<div><label>المساحة (م²) — تلقائي</label><input class="ar" readonly value="' + ar(val(i, 'l'), val(i, 'w')) + '"></div>' +
         '<div><label>Finish</label><input class="fn"' + at(i, 'f') + ' oninput="calcArea(this)" value="' + esc(val(i, 'f')) + '"></div>' +
         '<div style="grid-column:1/-1"><label>Finish إضافية (اختياري)</label><div class="fx">' +
-        (old[i] ? old[i].x : []).map(v => '<input class="fxi" style="margin-bottom:6px" value="' + esc(v) + '">').join('') +
-        '</div><button type="button" class="btn sec sm" onclick="this.previousElementSibling.insertAdjacentHTML(\'beforeend\',\'<input class=&quot;fxi&quot; style=&quot;margin-bottom:6px&quot;>\')">+ إضافة finish</button></div>' +
-        '<div style="grid-column:1/-1"><label>تقطيع لمقاسات (اختياري)</label><input class="cz" placeholder="مثال: 60×60 سم" value="' + esc(old[i] ? old[i].z : '') + '"></div>' +
+        (old[i] ? old[i].x : []).map(v => '<div class="fxr" style="display:flex;gap:6px;margin-bottom:6px"><input class="fxi" style="flex:1" value="' + esc(v) + '"><button type="button" class="btn sec sm" onclick="this.parentNode.remove()">×</button></div>').join('') +
+        '</div><button type="button" class="btn sec sm" onclick="this.previousElementSibling.insertAdjacentHTML(\'beforeend\',\'<div class=&quot;fxr&quot; style=&quot;display:flex;gap:6px;margin-bottom:6px&quot;><input class=&quot;fxi&quot; style=&quot;flex:1&quot;><button type=&quot;button&quot; class=&quot;btn sec sm&quot; onclick=&quot;this.parentNode.remove()&quot;>×</button></div>\')">+ إضافة finish</button></div>' +
         money('pr', 'السعر', i, 'p') + money('cs', 'سعر التكلفة', i, 'c') +
         '<div style="grid-column:1/-1"><label>ملاحظات هذه الطولة (اختياري)</label><input class="nt" value="' + esc(old[i] ? old[i].n : '') + '"></div></div></div>'
     );
@@ -211,19 +210,18 @@ export const addBlock = noPrint => {
       t: +(p.querySelector('.tk') || {}).value || 0,
       n: p.querySelector('.nt').value,
       f: [p.querySelector('.fn').value, ...[...p.querySelectorAll('.fxi')].map(e => e.value)].map(v => v.trim()).filter(Boolean).join(' + '),
-      z: (p.querySelector('.cz') ? p.querySelector('.cz').value : '').trim(),
       pr: (p.querySelector('.pr') ? +p.querySelector('.pr').value : 0) || price,
       cs: (p.querySelector('.cs') ? +p.querySelector('.cs').value : 0) || cost,
     }));
-    // لو «كل الطولات بنفس البيانات»: الـ Finish والتقطيع بتاع الطولة الأولى بيتطبق على الكل
-    if ($('same') && $('same').checked) ps.forEach((p, i) => { if (i) { p.f = ps[0].f; p.z = ps[0].z; } });
+    // لو «كل الطولات بنفس البيانات»: الـ Finish بتاع الطولة الأولى بيتطبق على الكل
+    if ($('same') && $('same').checked) ps.forEach((p, i) => { if (i) { p.f = ps[0].f; } });
     if (!ps.length || ps.some(p => !p.l || !p.w)) {
       msg('m1', 'اكتب طول وارتفاع كل طولة', 'er');
       return;
     }
     list = ps.map((p, i) =>
       Object.assign({}, common, {
-        code: base + '-' + (i + 1), piece: i + 1, pieces: ps.length, length: p.l, width: p.w, thick: p.t, cutsize: p.z,
+        code: base + '-' + (i + 1), piece: i + 1, pieces: ps.length, length: p.l, width: p.w, thick: p.t,
         area: ar(p.l, p.w) || 0, finish: p.f, notes: p.n, price: p.pr, cost: p.cs,
       })
     );
