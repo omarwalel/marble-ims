@@ -88,7 +88,7 @@ export const afterLogin = () => {
   if ($('priceWrap')) $('priceWrap').classList.toggle('hide', !hasPerm('addPrice'));
   // حقول سعر الطولات تظهر بس للي عنده صلاحية الأسعار
   if ($('p1')) $('p1').classList.toggle('hidePrice', !hasPerm('addPrice'));
-  tab(hasPerm('addBlock') ? 1 : 2);
+  tab(0);
 };
 
 // مراقب الجلسة بيستدعي ده لو مفيش حساب أو الحساب اترفض
