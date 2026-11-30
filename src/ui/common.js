@@ -39,6 +39,24 @@ export const statusBtns = (b, m) => {
   );
 };
 
+// لون رخام ثابت لكل بلوك حسب كوده (نفس اللون في الكروت والدرج ونتيجة البحث)
+const STONES = [
+  ['#d8d0c1', '#b3a995'], ['#dfd8ca', '#bdb29d'], ['#cfcac0', '#a09b90'],
+  ['#e0d3bb', '#bfab87'], ['#c8cdcf', '#98a3a6'], ['#dcc9bb', '#b09681'],
+];
+export const stoneOf = k => {
+  let h = 0;
+  for (const c of String(k)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return STONES[h % STONES.length];
+};
+
+// كل الـ finishes المميزة في مجموعة طولات
+export const finishesOf = g =>
+  [...new Set(g.flatMap(x => String(x.finish || '').split(/\s*\+\s*/)).map(f => f.trim()).filter(Boolean))];
+
+// مقاس الطولة: سمك×طول×عرض لو فيه سمك، وإلا طول×عرض
+export const dims = x => (x.thick ? x.thick + '×' : '') + x.length + '×' + x.width;
+
 export const setStatusOf = (c, st, m) => {
   try {
     const b = state.data.find(x => x.code === c);
