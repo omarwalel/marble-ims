@@ -33,7 +33,7 @@ const cardsHtml = gs =>
       '</b></div><div class="bc-b"><div>' + bdg(g) + '</div><div class="chips">' + chips + '</div><div class="bc-f"><span class="bc-price">' +
       (hasPerm('viewPrice') && b.price ? money(b.price) + ' جنيه' : '') + '</span><span class="bc-more">التفاصيل ‹</span></div></div></div>'
     );
-  }).join('') || '<div class="empty">مفيش بلوكات مطابقة</div>';
+  }).join('') || '<div class="empty">📭<br>مفيش بلوكات هنا</div>';
 
 let drKey = '';
 let logRows = [];
@@ -279,7 +279,7 @@ export const del = i => {
     return;
   }
   di = i;
-  $('dt').textContent = 'حذف ' + state.data[i].code + ' (' + state.data[i].name + ')؟';
+  $('dt').textContent = 'حذف ' + state.data[i].code + ' (' + state.data[i].name + ')؟ مش هتقدر ترجعه.';
   $('dl').style.display = 'flex';
 };
 
