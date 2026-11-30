@@ -81,7 +81,9 @@ export const afterLogin = () => {
     $('pwOv').style.display = 'flex';
     return;
   }
-  $('curUser').textContent = 'المستخدم: ' + esc(CU.name || CU.email || '') + ' (' + roleLabel(CU.role) + ')';
+  const nm = CU.name || CU.email || '';
+  $('curUser').textContent = nm + ' — ' + roleLabel(CU.role);
+  if ($('curAv')) $('curAv').textContent = Array.from(String(nm))[0] || '';
   $('t1').style.display = hasPerm('addBlock') ? '' : 'none';
   $('t4').style.display = hasPerm('manageUsers') ? '' : 'none';
   if ($('t5')) $('t5').style.display = hasPerm('viewLog') ? '' : 'none';
@@ -95,6 +97,7 @@ export const afterLogin = () => {
 // مراقب الجلسة بيستدعي ده لو مفيش حساب أو الحساب اترفض
 export const afterLogout = notice => {
   $('curUser').textContent = '';
+  if ($('curAv')) $('curAv').textContent = '';
   if (notice) $('luMsg').textContent = notice;
   // اقفل شاشة تغيير كلمة المرور لو كانت مفتوحة عشان متغطّيش الصفحة العامة أو شاشة الدخول
   const pw = $('pwOv');
