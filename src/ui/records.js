@@ -55,7 +55,7 @@ export const render = () => {
       );
     }).join('');
   $('tbl').innerHTML =
-    '<tr><th>الكود</th><th>كود البلوك</th><th>رقم الطولة</th><th>الاسم</th><th>بلد المنشأ</th><th>السمك</th><th>الطول</th><th>الارتفاع</th><th>المساحة م²</th><th>Finish</th><th>تقطيع لمقاسات</th>' +
+    '<tr><th>الكود</th><th>كود البلوك</th><th>رقم الطولة</th><th>الاسم</th><th>بلد المنشأ</th><th>السمك</th><th>الطول</th><th>الارتفاع</th><th>المساحة م²</th><th>Finish</th>' +
     (hasPerm('viewPrice') ? '<th>السعر</th><th>التكلفة</th>' : '') +
     '<th>التاريخ</th><th>ملاحظات</th><th>رقم الإيصال</th><th>اسم العميل</th><th>تواصل العميل</th><th>الحالة</th><th></th></tr>' +
     rows.map(([b, i]) => {
@@ -68,7 +68,7 @@ export const render = () => {
         '<tr><td>' + esc(b.code) + '</td><td>' + esc(blkOf(b)) + '</td><td>' + (r ? '—' : pcOf(b)) + '</td><td>' +
         esc(b.name) + (b.serial ? ' #' + b.serial : '') + '</td><td>' + esc(b.country || '-') + '</td><td>' +
         (r ? '—' : (b.thick || '-')) + '</td><td>' + (r ? '—' : b.length) + '</td><td>' + (r ? '—' : b.width) + '</td><td>' +
-        (r ? '—' : (b.area ?? ar(b.length, b.width))) + '</td><td>' + esc(b.finish || '-') + '</td><td>' + esc(r ? '—' : b.cutsize || '-') + '</td>' +
+        (r ? '—' : (b.area ?? ar(b.length, b.width))) + '</td><td>' + esc(b.finish || '-') + '</td>' +
         (hasPerm('viewPrice') ? '<td>' + money(b.price) + '</td><td>' + money(b.cost) + '</td>' : '') +
         '<td>' + esc(b.date) + '</td><td>' + esc(r ? b.bnotes : b.notes) + '</td><td>' + esc(b.rcpt || '-') + '</td><td>' +
         esc(b.cust || '-') + '</td><td>' + esc(b.contact || '-') + '</td><td>' + sel(b, 2) + '</td><td>' + act + '</td></tr>'
@@ -98,7 +98,6 @@ export const edit = i => {
   $('el').value = b.length;
   $('ew').value = b.width;
   $('et').value = b.thick || '';
-  $('ez').value = b.cutsize || '';
   $('ef').value = b.finish || '';
   $('eo').value = b.notes || '';
   $('ePriceWrap').classList.toggle('hide', !hasPerm('editPrice'));
@@ -145,7 +144,7 @@ export const saveEdit = () => {
   b.rcpt = $('ercpt').value.trim();
   b.contact = $('econ').value.trim();
   if (!b.raw)
-    Object.assign(b, { length: l, width: w, thick: +$('et').value || 0, cutsize: $('ez').value.trim(), area: ar(l, w) || 0, finish: $('ef').value.trim(), notes: $('eo').value });
+    Object.assign(b, { length: l, width: w, thick: +$('et').value || 0, area: ar(l, w) || 0, finish: $('ef').value.trim(), notes: $('eo').value });
   if (hasPerm('editPrice')) {
     const pv = +$('ePrice').value || 0, cv = +$('eCost').value || 0;
     state.data.forEach(x => {
