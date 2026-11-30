@@ -215,6 +215,8 @@ export const addBlock = noPrint => {
       pr: (p.querySelector('.pr') ? +p.querySelector('.pr').value : 0) || price,
       cs: (p.querySelector('.cs') ? +p.querySelector('.cs').value : 0) || cost,
     }));
+    // لو «كل الطولات بنفس البيانات»: الـ Finish والتقطيع بتاع الطولة الأولى بيتطبق على الكل
+    if ($('same') && $('same').checked) ps.forEach((p, i) => { if (i) { p.f = ps[0].f; p.z = ps[0].z; } });
     if (!ps.length || ps.some(p => !p.l || !p.w)) {
       msg('m1', 'اكتب طول وارتفاع كل طولة', 'er');
       return;
