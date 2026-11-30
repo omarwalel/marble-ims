@@ -5,7 +5,6 @@ import { storage, KEYS } from './core/storage.js';
 import { initSync } from './services/firebase.js';
 import { exportX, importX, bkNote } from './services/excel.js';
 import { tab } from './ui/tabs.js';
-import { renderHome } from './ui/activity.js';
 import { doLogin, logout, doChangePw, showLogin, hideLogin, afterLogin, afterLogout } from './ui/login.js';
 import {
   dupNote, updateTop, calcVol, calcArea, setMode, toggleSale, toggleCust,
@@ -39,7 +38,7 @@ const isDark = () =>
   (!document.documentElement.dataset.theme && window.matchMedia('(prefers-color-scheme: dark)').matches);
 
 const updateThemeBtn = () => {
-  $('themeBtn').textContent = isDark() ? 'الوضع النهاري' : 'الوضع الليلي';
+  $('themeBtn').textContent = isDark() ? '☀️' : '🌙';
 };
 
 const toggleTheme = () => {
@@ -52,7 +51,6 @@ const toggleTheme = () => {
 // تحديث الواجهة عند وصول تغيير من السحابة (جهاز تاني غيّر حاجة)
 const refreshViews = () => {
   render();
-  if (!$('p0').classList.contains('hide')) renderHome();
   // لو واقف على رابط مباشر (#CODE) وشاشة السجلات ظاهرة، حدّث العرض بالحالة الجديدة
   if (location.hash && !$('p2').classList.contains('hide')) route();
 };
@@ -60,8 +58,7 @@ const refreshViews = () => {
 const updateSyncStatus = (ok, text) => {
   const el = $('dbst');
   if (!el) return;
-  const d = new Date(), h = d.getHours();
-  el.textContent = ok ? 'متصل · آخر مزامنة ' + (h % 12 || 12) + ':' + String(d.getMinutes()).padStart(2, '0') + (h < 12 ? ' ص' : ' م') : '⚠ ' + text;
+  el.textContent = (ok ? '🟢 ' : '🟠 ') + text;
   el.style.color = ok ? 'var(--ok)' : 'var(--mut)';
 };
 
