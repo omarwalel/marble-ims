@@ -19,7 +19,6 @@ const head = (b, dims = true, withBlk = true) => {
   }
   return L;
 };
-const priceLine = b => (+b.price > 0 ? ['السعر: ' + num(b.price) + ' جنيه'] : []);
 
 // QR الطولة
 export const qrData = b => {
@@ -36,7 +35,7 @@ export const qrData = b => {
   }
   L.push('الحالة: ' + statusLabel(b));
   if (b.date) L.push('التاريخ: ' + b.date);
-  return L.concat(priceLine(b)).join('\n');
+  return L.join('\n');
 };
 
 // QR البلوك كله (مع قائمة الطولات)
@@ -59,11 +58,11 @@ export const qrBlock = g => {
     L.push('حالة البيع: ' + blkStatus(g));
   }
   if (b.date) L.push('التاريخ: ' + b.date);
-  let t = L.concat(priceLine(b)).join('\n');
+  let t = L.join('\n');
   if (t.length > 900) {
     // بلوك فيه طولات كتير: نكتفي بالملخص عشان الـ QR يفضل مقروء
     const keep = L.filter(l => !/^طولة /.test(l));
-    t = keep.concat(priceLine(b)).join('\n');
+    t = keep.join('\n');
   }
   return t;
 };
