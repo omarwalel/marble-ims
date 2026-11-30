@@ -6,18 +6,22 @@ import { PERMS, ROLE_DEF } from '../config.js';
 import { roleLabel } from '../services/auth.js';
 import { createStaffUser } from '../services/firebase.js';
 
-const userRows = () =>
-  state.users.map(u =>
-    '<tr><td>' + esc(u.name || '') + '<br><span dir="ltr" style="color:var(--mut);font-size:12px">' + esc(u.username || '') +
-    '</span></td><td>' + roleLabel(u.role) + '</td><td>' + (u.active !== false ? 'مفعل' : 'معطل') +
-    '</td><td><button class="btn sec" onclick="editUser(\'' + u.id + '\')">تعديل</button> ' +
-    '<button class="btn sec" onclick="toggleUserActive(\'' + u.id + '\')">' + (u.active !== false ? 'تعطيل' : 'تفعيل') + '</button> ' +
-    '<button class="btn sec" onclick="delUser(\'' + u.id + '\')">حذف</button></td></tr>'
-  ).join('');
+const ucard = u => {
+  const active = u.active !== false;
+  return (
+    '<div class="ucard' + (active ? '' : ' uc-off') + '"><div class="uc-top"><div class="uc-av" dir="ltr">' +
+    esc((u.name || u.username || '?').trim().charAt(0).toUpperCase() || '?') + '</div><div class="uc-id"><b>' +
+    esc(u.name || '') + '</b><div class="uc-un" dir="ltr">' + esc(u.username || '') + '</div></div>' +
+    '<span class="chip fin">' + esc(roleLabel(u.role)) + '</span></div>' +
+    '<div><span class="bdg ' + (active ? 'g' : 'r') + '">' + (active ? 'مفعل' : 'معطل') + '</span></div>' +
+    '<div class="row" style="margin-top:0"><button class="btn sec sm" onclick="editUser(\'' + u.id + '\')">تعديل</button>' +
+    '<button class="btn sec sm" onclick="toggleUserActive(\'' + u.id + '\')">' + (active ? 'تعطيل' : 'تفعيل') + '</button>' +
+    '<button class="btn sec sm" onclick="delUser(\'' + u.id + '\')">حذف</button></div></div>'
+  );
+};
 
 export const renderUsers = () => {
-  $('utbl').innerHTML =
-    '<tr><th>المستخدم</th><th>الدور</th><th>الحالة</th><th></th></tr>' + userRows();
+  $('ucards').innerHTML = state.users.map(ucard).join('') || '<div class="empty">مفيش مستخدمين</div>';
 };
 
 let euId = null;
