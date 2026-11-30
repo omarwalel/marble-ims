@@ -2,87 +2,79 @@
 import { state } from '../core/store.js';
 import { $, msg, esc, m2 } from '../core/utils.js';
 import { hasPerm } from '../services/auth.js';
-import { blkOf, pcOf, ar, vol, bdg, totArea, statusOf } from '../domain/blocks.js';
+import { blkOf, pcOf, ar, vol, bdg, totArea } from '../domain/blocks.js';
 import { parseMB, parseTxt } from '../domain/qr.js';
-import { sel, statusBtns, stoneOf, finishesOf, dims } from './common.js';
+import { sel, statusBtns } from './common.js';
 import { tab } from './tabs.js';
 
 // الأسعار: تظهر بس للي عنده صلاحية عرض الأسعار (مدير/مسؤول أسعار)
 const money = n => (n === undefined || n === null || n === '' ? '-' : (+n).toLocaleString('en-US'));
-const priceInfo = b =>
+const priceRows = (o, showCost) =>
   hasPerm('viewPrice')
-    ? info('السعر', b.price === undefined || b.price === null || b.price === '' ? '' : money(b.price) + ' جنيه') +
-      info('سعر التكلفة', b.cost === undefined || b.cost === null || b.cost === '' ? '' : money(b.cost) + ' جنيه')
+    ? '<div>السعر: <b>' + money(o.price) + '</b></div>' +
+      (showCost && o.cost !== undefined && o.cost !== null && o.cost !== ''
+        ? '<div>سعر التكلفة: <b>' + money(o.cost) + '</b></div>'
+        : '')
     : '';
-// خلية معلومة داخل شبكة التفاصيل (الفاضي بيختفي)
-const info = (k, v) => (v === '' || v === undefined || v === null ? '' : '<div><span>' + k + '</span><b>' + v + '</b></div>');
 
 export const showBlock = g0 => {
   const b = g0[0];
   const g = g0.slice().sort((x, y) => pcOf(x) - pcOf(y));
-  const c = stoneOf(blkOf(b));
+  const dims = b.bl
+    ? '<div>أبعاد البلوك (متر): <b dir="ltr">' + m2(b.bl) + ' × ' + m2(b.bw) + ' × ' + m2(b.bh) + '</b></div><div>حجم البلوك: <b>' +
+      (b.vol || vol(b.bl, b.bw, b.bh)) + '</b> م³</div>'
+    : '';
   const cs = [...new Set(g.map(x => x.cust).filter(Boolean))];
   const saleInfo = b.raw
-    ? info('رقم الإيصال', esc(b.rcpt || '')) + info('اسم العميل', esc(b.cust || '')) + info('تواصل العميل', esc(b.contact || ''))
-    : info('العملاء', cs.map(esc).join(' ، '));
-  const chips =
-    (b.raw ? '<span class="chip">خام</span>' : '<span class="chip">' + g.length + ' طولة</span>') +
-    (b.country ? '<span class="chip">' + esc(b.country) + '</span>' : '') +
-    (!b.raw && totArea(g) ? '<span class="chip">' + totArea(g) + ' م²</span>' : '') +
-    finishesOf(g).map(f => '<span class="chip fin">' + esc(f) + '</span>').join('');
+    ? (b.rcpt ? '<div>رقم الإيصال: <b>' + esc(b.rcpt) + '</b></div>' : '') +
+      (b.cust ? '<div>اسم العميل: <b>' + esc(b.cust) + '</b></div>' : '') +
+      (b.contact ? '<div>تواصل العميل: <b>' + esc(b.contact) + '</b></div>' : '')
+    : cs.length
+      ? '<div>العملاء: <b>' + cs.map(esc).join(' ، ') + '</b></div>'
+      : '';
   let h =
-    '<div class="bcard" style="cursor:default"><div class="bc-h" style="background:linear-gradient(135deg,' +
-    c[0] + ',' + c[1] + ')"><span class="bc-code" dir="ltr">' + esc(blkOf(b)) + '</span><b>' + esc(b.name) +
-    (b.serial ? ' #' + b.serial : '') + '</b></div><div class="bc-b"><div>' + bdg(g) + '</div><div class="chips">' + chips + '</div>' +
-    '<div class="dr-info">' +
-    info('أبعاد البلوك (متر)', b.bl ? '<span dir="ltr">' + m2(b.bl) + ' × ' + m2(b.bw) + ' × ' + m2(b.bh) + '</span>' : '') +
-    info('الحجم م³', b.bl ? b.vol || vol(b.bl, b.bw, b.bh) : '') +
-    info('التصنيع', b.raw ? 'خام' : 'مصنع') +
-    info('عدد الطولات', b.raw ? '' : g.length) +
-    info('إجمالي المساحة م²', b.raw ? '' : totArea(g)) +
-    info('التاريخ', esc(b.date || '')) +
-    priceInfo(b) + saleInfo +
-    info('ملاحظات البلوك', esc(b.bnotes || '')) + '</div>';
+    '<div class="info" style="margin-top:10px"><div>اسم البلوك: <b>' + esc(b.name) + (b.serial ? ' #' + b.serial : '') +
+    '</b></div><div>كود البلوك: <b>' + esc(blkOf(b)) + '</b></div>' +
+    (b.country ? '<div>بلد المنشأ: <b>' + esc(b.country) + '</b></div>' : '') + dims +
+    '<div>التصنيع: <b>' + (b.raw ? 'خام' : 'مصنع') + '</b></div><div>الحالة: ' + bdg(g) + '</div>';
+  if (!b.raw)
+    h += '<div>عدد الطولات: <b>' + g.length + '</b></div><div>إجمالي المساحة: <b>' + totArea(g) + '</b> م²</div>';
+  h += '<div>التاريخ: <b>' + esc(b.date) + '</b></div>' + priceRows(b, true) + saleInfo +
+    (b.bnotes ? '<div>ملاحظات البلوك: <b>' + esc(b.bnotes) + '</b></div>' : '') + '</div>';
   if (!b.raw)
     h +=
-      '<div class="dr-sub">حالة كل طولة</div><div class="slabs">' +
-      g.map(x => {
-        const st = statusOf(x);
-        return (
-          '<div class="slab st-' + st + '"><div class="sl-t"><b>طولة ' + pcOf(x) + '</b><span dir="ltr">' + esc(x.code) + '</span></div>' +
-          '<div class="sl-m">' + dims(x) + ' سم' + (x.finish ? ' · ' + esc(x.finish) : '') +
-          (hasPerm('viewPrice') && x.price ? ' · ' + money(x.price) + ' جنيه' : '') + '</div>' + sel(x) + '</div>'
-        );
-      }).join('') + '</div>';
-  else h += '<div class="dr-sub">الحالة</div>' + statusBtns(b, 1);
+      '<div class="scroll"><table style="margin-top:10px"><tr><th>رقم الطولة</th><th>كود الطولة</th><th>الطول</th><th>العرض</th><th>المساحة م²</th><th>Finish</th>' +
+      (hasPerm('viewPrice') ? '<th>السعر</th><th>التكلفة</th>' : '') +
+      '<th>ملاحظات</th><th>رقم الإيصال</th><th>اسم العميل</th><th>تواصل العميل</th><th>الحالة</th></tr>' +
+      g.map(x =>
+        '<tr><td>' + pcOf(x) + '</td><td>' + esc(x.code) + '</td><td>' + x.length + '</td><td>' + x.width + '</td><td>' +
+        (x.area ?? ar(x.length, x.width)) + '</td><td>' + esc(x.finish || '') + '</td>' +
+        (hasPerm('viewPrice') ? '<td>' + money(x.price) + '</td><td>' + money(x.cost) + '</td>' : '') +
+        '<td>' + esc(x.notes) + '</td><td>' +
+        esc(x.rcpt || '') + '</td><td>' + esc(x.cust || '') + '</td><td>' + esc(x.contact || '') + '</td><td>' + sel(x) + '</td></tr>'
+      ).join('') + '</table></div>';
+  else h += '<div style="margin-top:10px">' + statusBtns(b, 1) + '</div>';
   h +=
-    '<div class="row" style="margin-top:6px"><button class="btn sec" onclick="exportX(\'' + esc(blkOf(b)) + '\')">تحميل Excel للبلوك</button>' +
-    '<button class="btn sec" onclick="printBlock(\'' + esc(blkOf(b)) + '\')">طباعة الباركود</button></div></div></div>';
+    '<div class="row"><button class="btn sec" onclick="exportX(\'' + esc(blkOf(b)) + '\')">تحميل Excel للبلوك</button>' +
+    '<button class="btn sec" onclick="printBlock(\'' + esc(blkOf(b)) + '\')">طباعة الباركود</button></div>';
   $('res').innerHTML = h;
   $('scan').focus();
 };
 
 // عرض طولة واحدة (من نتيجة بحث بالكود الكامل)
 const showSlab = b => {
-  const c = stoneOf(blkOf(b));
   $('res').innerHTML =
-    '<div class="bcard" style="cursor:default"><div class="bc-h" style="background:linear-gradient(135deg,' +
-    c[0] + ',' + c[1] + ')"><span class="bc-code" dir="ltr">' + esc(b.code) + '</span><b>' + esc(b.name) +
-    (b.serial ? ' #' + b.serial : '') + '</b></div><div class="bc-b"><div class="chips">' +
-    '<span class="chip">طولة ' + pcOf(b) + (b.pieces ? ' من ' + b.pieces : '') + '</span>' +
-    (b.country ? '<span class="chip">' + esc(b.country) + '</span>' : '') +
-    (b.finish ? '<span class="chip fin">' + esc(b.finish) + '</span>' : '') + '</div>' +
-    '<div class="dr-info">' +
-    info('رقم البلوك', esc(blkOf(b))) +
-    info('المقاس (سم)', '<span dir="ltr">' + dims(b) + '</span>') +
-    info('المساحة م²', b.area ?? ar(b.length, b.width)) +
-    info('التاريخ', esc(b.date || '')) +
-    priceInfo(b) +
-    info('رقم الإيصال', esc(b.rcpt || '')) +
-    info('اسم العميل', esc(b.cust || '')) +
-    info('تواصل العميل', esc(b.contact || '')) +
-    info('ملاحظات', esc(b.notes || '')) + '</div>' +
-    '<div class="dr-sub">الحالة</div>' + statusBtns(b, 1) + '</div></div>';
+    '<div class="info" style="margin-top:10px"><div>نوع البلوك: <b>' + esc(b.name) + (b.serial ? ' #' + b.serial : '') +
+    '</b></div><div>رقم البلوك: <b>' + esc(blkOf(b)) + '</b></div><div>رقم الطولة: <b>' + pcOf(b) + '</b>' +
+    (b.pieces ? ' من ' + b.pieces : '') + '</div><div>الكود: <b>' + esc(b.code) + '</b></div>' +
+    (b.country ? '<div>بلد المنشأ: <b>' + esc(b.country) + '</b></div>' : '') +
+    (b.finish ? '<div>الFinish: <b>' + esc(b.finish) + '</b></div>' : '') +
+    '<div>الطول: <b>' + b.length + '</b> سم</div><div>العرض: <b>' + b.width + '</b> سم</div><div>المساحة: <b>' +
+    (b.area ?? ar(b.length, b.width)) + '</b> م²</div><div>التاريخ: <b>' + esc(b.date) + '</b></div>' + priceRows(b, true) +
+    (b.rcpt ? '<div>رقم الإيصال: <b>' + esc(b.rcpt) + '</b></div>' : '') +
+    (b.cust ? '<div>اسم العميل: <b>' + esc(b.cust) + '</b></div>' : '') +
+    (b.contact ? '<div>تواصل العميل: <b>' + esc(b.contact) + '</b></div>' : '') +
+    '<div>الحالة: ' + statusBtns(b, 1) + '</div><div>ملاحظات: ' + esc(b.notes) + '</div>' + '</div>';
   $('scan').focus();
 };
 
@@ -104,35 +96,33 @@ export const showPublic = h0 => {
   }
   const g = pub.filter(x => blkOf(x) === blkOf(b));
   const isBlockView = b.raw || blkOf(b) === b.code;
-  const c = stoneOf(blkOf(b));
-  const chips =
-    (isBlockView ? '' : '<span class="chip">طولة ' + pcOf(b) + (b.pieces ? ' من ' + b.pieces : '') + '</span>') +
-    (b.country ? '<span class="chip">' + esc(b.country) + '</span>' : '') +
-    (b.finish ? '<span class="chip fin">' + esc(b.finish) + '</span>' : '') +
-    '<span class="chip">' + (b.raw ? 'خام' : 'مصنع') + '</span>';
+  const piece = isBlockView
+    ? ''
+    : '<div>رقم الطولة: <b>' + pcOf(b) + '</b>' + (b.pieces ? ' من ' + b.pieces : '') + '</div>';
   let h =
-    '<div class="bcard" style="cursor:default"><div class="bc-h" style="background:linear-gradient(135deg,' +
-    c[0] + ',' + c[1] + ')"><span class="bc-code" dir="ltr">' + esc(isBlockView ? blkOf(b) : b.code) + '</span><b>' + esc(b.name) +
-    (b.serial ? ' #' + b.serial : '') + '</b></div><div class="bc-b"><div>' + bdg(isBlockView && !b.raw ? g : [b]) + '</div>' +
-    '<div class="chips">' + chips + '</div><div class="dr-info">' +
-    (isBlockView ? '' : info('رقم البلوك', esc(blkOf(b)))) +
-    info('أبعاد البلوك (متر)', b.bl ? '<span dir="ltr">' + m2(b.bl) + ' × ' + m2(b.bw) + ' × ' + m2(b.bh) + '</span>' : '') +
-    info('الحجم م³', b.bl ? b.vol || vol(b.bl, b.bw, b.bh) : '') +
-    info('المقاس (سم)', b.length ? '<span dir="ltr">' + b.length + ' × ' + b.width + '</span>' : '') +
-    info('عدد الطولات', !b.raw && isBlockView ? g.length : '') +
-    info('إجمالي المساحة م²', !b.raw && isBlockView ? totArea(g) : '') +
-    info('المساحة م²', b.area || (b.length && b.width) ? b.area ?? ar(b.length, b.width) : '') +
-    info('التاريخ', esc(b.date || '')) + '</div>';
+    '<div class="info" style="margin-top:10px"><div>نوع البلوك: <b>' + esc(b.name) +
+    (b.serial ? ' #' + b.serial : '') + '</b></div><div>كود البلوك: <b>' + esc(blkOf(b)) + '</b></div>' + piece +
+    (b.country ? '<div>بلد المنشأ: <b>' + esc(b.country) + '</b></div>' : '') +
+    (b.bl ? '<div>أبعاد البلوك (متر): <b dir="ltr">' + m2(b.bl) + ' × ' + m2(b.bw) + ' × ' + m2(b.bh) +
+      '</b></div><div>الحجم: <b>' + (b.vol || vol(b.bl, b.bw, b.bh)) + '</b> م³</div>' : '') +
+    (b.length ? '<div>المقاس: <b dir="ltr">' + b.length + ' × ' + b.width + '</b> سم</div>' : '') +
+    (b.finish ? '<div>الFinish: <b>' + esc(b.finish) + '</b></div>' : '') +
+    '<div>التصنيع: <b>' + (b.raw ? 'خام' : 'مصنع') + '</b></div>' +
+    (!b.raw && isBlockView ? '<div>عدد الطولات: <b>' + g.length + '</b></div><div>إجمالي المساحة: <b>' +
+      totArea(g) + '</b> م²</div>' : '') +
+    (b.area || (b.length && b.width) ? '<div>المساحة: <b>' + (b.area ?? ar(b.length, b.width)) + '</b> م²</div>' : '') +
+    '<div>الحالة الحالية: ' + bdg(isBlockView && !b.raw ? g : [b]) + '</div>' +
+    '<div>التاريخ: <b>' + esc(b.date) + '</b></div></div>';
   if (!b.raw && isBlockView && g.length > 1) {
     h +=
-      '<div class="dr-sub">الطولات</div><div class="slabs">' +
+      '<div class="scroll"><table style="margin-top:10px"><tr><th>رقم الطولة</th><th>الطول</th><th>العرض</th>' +
+      '<th>المساحة م²</th><th>Finish</th><th>الحالة</th></tr>' +
       g.map(x =>
-        '<div class="slab st-' + statusOf(x) + '"><div class="sl-t"><b>طولة ' + pcOf(x) + '</b></div>' +
-        '<div class="sl-m">' + dims(x) + ' سم' + (x.finish ? ' · ' + esc(x.finish) : '') +
-        ((x.area ?? ar(x.length, x.width)) ? ' · ' + (x.area ?? ar(x.length, x.width)) + ' م²' : '') + '</div>' + bdg([x]) + '</div>'
-      ).join('') + '</div>';
+        '<tr><td>' + pcOf(x) + '</td><td>' + x.length + '</td><td>' + x.width + '</td><td>' +
+        (x.area ?? ar(x.length, x.width)) + '</td><td>' + esc(x.finish || '') + '</td><td>' + bdg([x]) + '</td></tr>'
+      ).join('') + '</table></div>';
   }
-  h += '<div class="msg ok">الحالة بتتحدث لحظيًا — أي تغيير في المصنع يظهر هنا فورًا</div>' + loginRow + '</div></div>';
+  h += '<div class="msg ok">الحالة بتتحدث لحظيًا — أي تغيير في المصنع يظهر هنا فورًا</div>' + loginRow;
   $('res').innerHTML = h;
 };
 
