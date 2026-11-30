@@ -5,6 +5,7 @@ import { storage, KEYS } from './core/storage.js';
 import { initSync } from './services/firebase.js';
 import { exportX, importX, bkNote } from './services/excel.js';
 import { tab } from './ui/tabs.js';
+import { renderHome } from './ui/activity.js';
 import { doLogin, logout, doChangePw, showLogin, hideLogin, afterLogin, afterLogout } from './ui/login.js';
 import {
   dupNote, updateTop, calcVol, calcArea, setMode, toggleSale, toggleCust,
@@ -51,6 +52,7 @@ const toggleTheme = () => {
 // تحديث الواجهة عند وصول تغيير من السحابة (جهاز تاني غيّر حاجة)
 const refreshViews = () => {
   render();
+  if (!$('p0').classList.contains('hide')) renderHome();
   // لو واقف على رابط مباشر (#CODE) وشاشة السجلات ظاهرة، حدّث العرض بالحالة الجديدة
   if (location.hash && !$('p2').classList.contains('hide')) route();
 };
