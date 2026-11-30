@@ -55,7 +55,7 @@ export const calcArea = el => {
   const p = el.closest('.pc'), all = [...document.querySelectorAll('.pc')];
   p.querySelector('.ar').value = ar(p.querySelector('.ln').value, p.querySelector('.wd').value);
   if (p === all[0]) {
-    ['ln', 'wd', 'fn'].forEach(c => {
+    ['ln', 'wd', 'fn', 'tk'].forEach(c => {
       const v = p.querySelector('.' + c).value;
       all.slice(1).forEach(q => {
         const e = q.querySelector('.' + c);
@@ -125,8 +125,10 @@ export const buildLens = () => {
   const n = Math.max(1, Math.min(200, +$('cnt').value || 1)), c = $('lens');
   const old = [...c.querySelectorAll('.pc')].map(p => {
     const a = p.querySelector('.ln'), b = p.querySelector('.wd'), f = p.querySelector('.fn');
-    const pr = p.querySelector('.pr'), cs = p.querySelector('.cs');
+    const pr = p.querySelector('.pr'), cs = p.querySelector('.cs'), tk = p.querySelector('.tk');
     return {
+      t: tk ? tk.value : '', at: tk ? tk.dataset.auto : '',
+      x: [...p.querySelectorAll('.fxi')].map(e => e.value), z: p.querySelector('.cz') ? p.querySelector('.cz').value : '',
       l: a.value, w: b.value, f: f.value, n: p.querySelector('.nt').value,
       p: pr ? pr.value : '', c: cs ? cs.value : '',
       al: a.dataset.auto, aw: b.dataset.auto, af: f.dataset.auto,
@@ -151,12 +153,18 @@ export const buildLens = () => {
       'beforeend',
       '<div class="full pc card" style="margin:0"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>طولة رقم ' +
         (i + 1) + '</b><span>كود الطولة: <b class="pcode" dir="ltr"></b></span></div><div class="grid" style="grid-template-columns:1fr 1fr 1fr;margin-top:6px">' +
-        inp('ln', 'الطول (سم)', i, 'l') + inp('wd', 'العرض (سم)', i, 'w') +
+        inp('tk', 'السمك (سم)', i, 't') + inp('ln', 'الطول (سم)', i, 'l') + inp('wd', 'الارتفاع (سم)', i, 'w') +
         '<div><label>المساحة (م²) — تلقائي</label><input class="ar" readonly value="' + ar(val(i, 'l'), val(i, 'w')) + '"></div>' +
         '<div><label>Finish</label><input class="fn"' + at(i, 'f') + ' oninput="calcArea(this)" value="' + esc(val(i, 'f')) + '"></div>' +
+        '<div style="grid-column:1/-1"><label>Finish إضافية (اختياري)</label><div class="fx">' +
+        (old[i] ? old[i].x : []).map(v => '<input class="fxi" style="margin-bottom:6px" value="' + esc(v) + '">').join('') +
+        '</div><button type="button" class="btn sec sm" onclick="this.previousElementSibling.insertAdjacentHTML(\'beforeend\',\'<input class=&quot;fxi&quot; style=&quot;margin-bottom:6px&quot;>\')">+ إضافة finish</button></div>' +
+        '<div style="grid-column:1/-1"><label>تقطيع لمقاسات (اختياري)</label><input class="cz" placeholder="مثال: 60×60 سم" value="' + esc(old[i] ? old[i].z : '') + '"></div>' +
         money('pr', 'السعر', i, 'p') + money('cs', 'سعر التكلفة', i, 'c') +
         '<div style="grid-column:1/-1"><label>ملاحظات هذه الطولة (اختياري)</label><input class="nt" value="' + esc(old[i] ? old[i].n : '') + '"></div></div></div>'
     );
+  const same = $('same');
+  c.querySelectorAll('.pc').forEach((p, i) => p.classList.toggle('hide', i > 0 && !!same && same.checked));
   updCodes();
 };
 
@@ -200,18 +208,20 @@ export const addBlock = noPrint => {
     const ps = [...document.querySelectorAll('.pc')].map(p => ({
       l: +p.querySelector('.ln').value,
       w: +p.querySelector('.wd').value || 0,
+      t: +(p.querySelector('.tk') || {}).value || 0,
       n: p.querySelector('.nt').value,
-      f: p.querySelector('.fn').value.trim(),
+      f: [p.querySelector('.fn').value, ...[...p.querySelectorAll('.fxi')].map(e => e.value)].map(v => v.trim()).filter(Boolean).join(' + '),
+      z: (p.querySelector('.cz') ? p.querySelector('.cz').value : '').trim(),
       pr: (p.querySelector('.pr') ? +p.querySelector('.pr').value : 0) || price,
       cs: (p.querySelector('.cs') ? +p.querySelector('.cs').value : 0) || cost,
     }));
     if (!ps.length || ps.some(p => !p.l || !p.w)) {
-      msg('m1', 'اكتب طول وعرض كل طولة', 'er');
+      msg('m1', 'اكتب طول وارتفاع كل طولة', 'er');
       return;
     }
     list = ps.map((p, i) =>
       Object.assign({}, common, {
-        code: base + '-' + (i + 1), piece: i + 1, pieces: ps.length, length: p.l, width: p.w,
+        code: base + '-' + (i + 1), piece: i + 1, pieces: ps.length, length: p.l, width: p.w, thick: p.t, cutsize: p.z,
         area: ar(p.l, p.w) || 0, finish: p.f, notes: p.n, price: p.pr, cost: p.cs,
       })
     );
