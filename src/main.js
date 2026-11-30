@@ -39,7 +39,7 @@ const isDark = () =>
   (!document.documentElement.dataset.theme && window.matchMedia('(prefers-color-scheme: dark)').matches);
 
 const updateThemeBtn = () => {
-  $('themeBtn').textContent = isDark() ? '☀️' : '🌙';
+  $('themeBtn').textContent = isDark() ? 'الوضع النهاري' : 'الوضع الليلي';
 };
 
 const toggleTheme = () => {
@@ -60,7 +60,8 @@ const refreshViews = () => {
 const updateSyncStatus = (ok, text) => {
   const el = $('dbst');
   if (!el) return;
-  el.textContent = (ok ? '🟢 ' : '🟠 ') + text;
+  const d = new Date(), h = d.getHours();
+  el.textContent = ok ? 'متصل · آخر مزامنة ' + (h % 12 || 12) + ':' + String(d.getMinutes()).padStart(2, '0') + (h < 12 ? ' ص' : ' م') : '⚠ ' + text;
   el.style.color = ok ? 'var(--ok)' : 'var(--mut)';
 };
 
